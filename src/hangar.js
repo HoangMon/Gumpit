@@ -1,0 +1,315 @@
+import * as THREE from 'three';
+import { AIRFRAMES, FINISHES, PAINT_SWATCHES } from './config.js';
+import { MechaRig } from './mecha.js';
+import { createSkyEnvMap } from './envMap.js';
+import { t } from './i18n.js';
+
+export class HangarController {
+  constructor({ onEquip, onClose, initialOutfit }) {
+    this.dialog = document.getElementById('hangar');
+    this.stage = document.getElementById('stage');
+    this.canvas = document.getElementById('hangarCanvas');
+    this.onEquip = onEquip;
+    this.onClose = onClose;
+
+    this.committed = { ...initialOutfit };
+    this.draft = { ...initialOutfit };
+    this.openState = false;
+
+    this.yaw = 0.55;
+    this.pitch = 0.12;
+    this.distance = 8.4;
+    this.dragging = false;
+    this.lastX = 0;
+    this.lastY = 0;
+    this.rafId = 0;
+    this.clock = new THREE.Clock();
+
+    this._initScene();
+    this._buildUI();
+    this._bindEvents();
+  }
+
+  _initScene() {
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.15;
+
+    this.scene = new THREE.Scene();
+    this.scene.environment = createSkyEnvMap(this.renderer, { studio: true });
+    this.camera = new THREE.PerspectiveCamera(40, 1, 0.2, 100);
+
+    // Studio 3-point lighting
+    const hemi = new THREE.HemisphereLight(0xaad4ff, 0x16253a, 1.1);
+    this.scene.add(hemi);
+
+    const key = new THREE.DirectionalLight(0xfff1d6, 2.4);
+    key.position.set(6, 9, 7);
+    this.scene.add(key);
+
+    const rim = new THREE.DirectionalLight(0x6bd4ff, 1.7);
+    rim.position.set(-7, 5, -6);
+    this.scene.add(rim);
+
+    // Turntable pedestal
+    const ped = new THREE.Group();
+    ped.position.y = -2.65;
+    const disc = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.2, 3.6, 0.28, 48),
+      new THREE.MeshStandardMaterial({ color: 0x102236, metalness: 0.75, roughness: 0.28 })
+    );
+    ped.add(disc);
+
+    const goldRing = new THREE.Mesh(
+      new THREE.TorusGeometry(3.18, 0.035, 8, 64),
+      new THREE.MeshBasicMaterial({ color: 0xffe0a0 })
+    );
+    goldRing.rotation.x = Math.PI * 0.5;
+    goldRing.position.y = 0.15;
+    ped.add(goldRing);
+    this.scene.add(ped);
+
+    this.mecha = new MechaRig(this.draft, { enableTrails: false });
+    this.mecha.root.position.y = 0.45;
+    this.scene.add(this.mecha.root);
+  }
+
+  _buildUI() {
+    this.modelsEl = document.getElementById('models');
+    this.paintsEl = document.getElementById('paints');
+    this.finishesEl = document.getElementById('finishes');
+    this.serialEl = document.getElementById('serial');
+    this.airNameEl = document.getElementById('airName');
+
+    this.renderOptions();
+  }
+
+  renderOptions() {
+    // Airframe buttons
+    this.modelsEl.innerHTML = '';
+    for (const af of AIRFRAMES) {
+      const btn = document.createElement('button');
+      btn.textContent = t(af.name);
+      btn.setAttribute('aria-pressed', String(this.draft.model === af.id));
+      btn.addEventListener('click', () => {
+        delete this.draft.customGlbUrl;
+        delete this.draft.customName;
+        const rotBtn = document.getElementById('rotateGlbBtn');
+        if (rotBtn) rotBtn.hidden = true;
+        this.draft.model = af.id;
+        Object.assign(this.draft, af.defaults);
+        this.mecha.applyOutfit(this.draft);
+        this.renderOptions();
+      });
+      this.modelsEl.appendChild(btn);
+    }
+
+    // Paint channels
+    this.paintsEl.innerHTML = '';
+    const channels = [
+      { key: 'armor', label: '主甲' },
+      { key: 'silk', label: '飘带' },
+      { key: 'glow', label: '辉光' },
+    ];
+    for (const ch of channels) {
+      const row = document.createElement('div');
+      row.className = 'paintRow';
+
+      const lab = document.createElement('label');
+      lab.textContent = t(ch.label);
+      row.appendChild(lab);
+
+      const swatches = document.createElement('div');
+      swatches.className = 'swatches';
+      for (const hex of PAINT_SWATCHES[ch.key]) {
+        const sw = document.createElement('button');
+        sw.type = 'button';
+        sw.className = 'swatch' + (this.draft[ch.key].toLowerCase() === hex.toLowerCase() ? ' active' : '');
+        sw.style.background = hex;
+        sw.addEventListener('click', () => {
+          this.draft[ch.key] = hex;
+          this.mecha.applyOutfit(this.draft);
+          this.renderOptions();
+        });
+        swatches.appendChild(sw);
+      }
+      row.appendChild(swatches);
+
+      const picker = document.createElement('input');
+      picker.type = 'color';
+      picker.value = this.draft[ch.key];
+      picker.addEventListener('input', () => {
+        this.draft[ch.key] = picker.value;
+        this.mecha.applyOutfit(this.draft);
+      });
+      row.appendChild(picker);
+
+      this.paintsEl.appendChild(row);
+    }
+
+    // Armor finishes
+    this.finishesEl.innerHTML = '';
+    for (const fin of FINISHES) {
+      const btn = document.createElement('button');
+      btn.textContent = t(fin.name);
+      btn.setAttribute('aria-pressed', String(this.draft.finish === fin.id));
+      btn.addEventListener('click', () => {
+        this.draft.finish = fin.id;
+        this.mecha.applyOutfit(this.draft);
+        this.renderOptions();
+      });
+      this.finishesEl.appendChild(btn);
+    }
+
+    const af = AIRFRAMES.find((a) => a.id === this.draft.model) || AIRFRAMES[0];
+    this.serialEl.textContent = af.serial;
+    this.airNameEl.textContent = t(af.name);
+  }
+
+  _bindEvents() {
+    this.stage.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      this.dragging = true;
+      this.lastX = e.clientX;
+      this.lastY = e.clientY;
+      this.stage.setPointerCapture(e.pointerId);
+    });
+
+    this.stage.addEventListener('pointermove', (e) => {
+      if (!this.dragging) return;
+      const dx = e.clientX - this.lastX;
+      const dy = e.clientY - this.lastY;
+      this.lastX = e.clientX;
+      this.lastY = e.clientY;
+      this.yaw -= dx * 0.008;
+      this.pitch = Math.max(-0.45, Math.min(0.65, this.pitch + dy * 0.006));
+    });
+
+    this.stage.addEventListener('pointerup', () => {
+      this.dragging = false;
+    });
+
+    this.stage.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      this.distance = Math.max(4.6, Math.min(13.5, this.distance + e.deltaY * 0.005));
+    }, { passive: false });
+
+    document.getElementById('reverseRig').addEventListener('click', () => {
+      this.yaw += Math.PI;
+    });
+    document.getElementById('zoomIn').addEventListener('click', () => {
+      this.distance = Math.max(4.6, this.distance - 1.1);
+    });
+    document.getElementById('zoomOut').addEventListener('click', () => {
+      this.distance = Math.min(13.5, this.distance + 1.1);
+    });
+    document.getElementById('homeRig').addEventListener('click', () => {
+      this.yaw = 0.55;
+      this.pitch = 0.12;
+      this.distance = 8.4;
+    });
+
+    document.getElementById('factory').addEventListener('click', () => {
+      const af = AIRFRAMES.find((a) => a.id === this.draft.model) || AIRFRAMES[0];
+      Object.assign(this.draft, af.defaults);
+      this.mecha.applyOutfit(this.draft);
+      this.renderOptions();
+    });
+
+    const cancel = () => {
+      this.draft = { ...this.committed };
+      this.mecha.applyOutfit(this.draft);
+      this.close();
+    };
+    document.getElementById('discard').addEventListener('click', cancel);
+    document.getElementById('leaveHangar').addEventListener('click', cancel);
+    this.dialog.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      cancel();
+    });
+
+    const glbBtn = document.getElementById('importGlbBtn');
+    const rotBtn = document.getElementById('rotateGlbBtn');
+    const glbInput = document.getElementById('glbInput');
+    glbBtn?.addEventListener('click', () => glbInput?.click());
+    rotBtn?.addEventListener('click', () => {
+      if (!this.draft.customGlbUrl) return;
+      this.draft.customYawOffset = ((this.draft.customYawOffset ?? Math.PI) + Math.PI * 0.5) % (Math.PI * 2);
+      this.mecha.setCustomYawOffset(this.draft.customYawOffset);
+    });
+    glbInput?.addEventListener('change', () => {
+      const file = glbInput.files?.[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      this.draft.customGlbUrl = url;
+      this.draft.customName = file.name.replace(/\.(glb|gltf)$/i, '');
+      this.draft.customYawOffset = Math.PI;
+      this.mecha.loadCustomGLB(url, this.draft.customYawOffset, (rigStatus) => {
+        this.serialEl.textContent = `GLB · ${rigStatus}`;
+      });
+      if (rotBtn) rotBtn.hidden = false;
+      this.serialEl.textContent = 'GLB · LOADING...';
+      this.airNameEl.textContent = this.draft.customName;
+    });
+
+    document.getElementById('equip').addEventListener('click', () => {
+      this.committed = { ...this.draft };
+      this.onEquip?.({ ...this.committed });
+      this.close();
+    });
+  }
+
+  open(currentOutfit) {
+    this.committed = { ...currentOutfit };
+    this.draft = { ...currentOutfit };
+    this.mecha.applyOutfit(this.draft);
+    this.renderOptions();
+    this.openState = true;
+    document.body.classList.add('panel');
+    this.dialog.showModal();
+    this._resize();
+    this.clock.start();
+    this._loop();
+  }
+
+  close() {
+    if (!this.openState) return;
+    this.openState = false;
+    cancelAnimationFrame(this.rafId);
+    if (this.dialog.open) this.dialog.close();
+    document.body.classList.remove('panel');
+    this.onClose?.();
+  }
+
+  _resize() {
+    const rect = this.stage.getBoundingClientRect();
+    const w = Math.max(1, rect.width);
+    const h = Math.max(1, rect.height);
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  _loop() {
+    if (!this.openState) return;
+    this.rafId = requestAnimationFrame(() => this._loop());
+    this._resize();
+
+    const dt = Math.min(this.clock.getDelta(), 0.05);
+    const tSec = this.clock.elapsedTime;
+    if (!this.dragging) {
+      this.yaw += 0.0028;
+    }
+
+    this.mecha.update(tSec, { dt, speed: 12, throttle: 0.25, boosting: false, landed: false });
+
+    const cx = Math.sin(this.yaw) * Math.cos(this.pitch) * this.distance;
+    const cy = Math.sin(this.pitch) * this.distance + 0.7;
+    const cz = Math.cos(this.yaw) * Math.cos(this.pitch) * this.distance;
+    this.camera.position.set(cx, cy, cz);
+    this.camera.lookAt(0, 0.45, 0);
+
+    this.renderer.render(this.scene, this.camera);
+  }
+}
