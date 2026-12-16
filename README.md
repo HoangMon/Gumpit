@@ -1,4 +1,4 @@
-# 长风 · 云海飞行 (Longwind · Sea of Clouds)
+# Gumpit
 
 A modular Three.js 3D mecha free-flight web game recreated from scratch with procedural 3D airframes, custom atmospheric sky & sea-of-clouds shaders, four distinct realms, interactive 3D hangar customization, procedural Web Audio, and bilingual Chinese/English UI.
 
