@@ -476,6 +476,7 @@ function triggerMeleeAttack() {
 }
 
 canvas.addEventListener('mousedown', (e) => {
+  if (document.body.classList.contains('mobile')) return; // Mobile uses dedicated ⚔ Attack & touch camera drag!
   audio.init();
   if (e.button === 2 || state.photoMode) {
     state.rightDragging = true;
@@ -525,18 +526,130 @@ canvas.addEventListener('wheel', (e) => {
   state.orbitZoom = THREE.MathUtils.clamp(state.orbitZoom + e.deltaY * 0.0008, 0.55, 2.2);
 }, { passive: false });
 
-// Touch hold buttons
+// Auto-detect mobile / touch screen for minimal mobile UI
+const isTouchDevice = () =>
+  window.matchMedia('(pointer: coarse)').matches ||
+  (navigator.maxTouchPoints > 0 && window.innerWidth <= 1024);
+
+function updateMobileClass() {
+  document.body.classList.toggle('mobile', isTouchDevice());
+}
+updateMobileClass();
+window.addEventListener('resize', updateMobileClass);
+
+// Virtual Analog Joystick (#turnPad) + Touch Camera Drag + Action Buttons
+const touchStick = { id: null, x: 0, y: 0, cx: 0, cy: 0, maxR: 42 };
+const turnPad = document.getElementById('turnPad');
+const turnKnob = turnPad?.querySelector('i');
+
+if (turnPad) {
+  const updateStick = (clientX, clientY) => {
+    const dx = clientX - touchStick.cx;
+    const dy = clientY - touchStick.cy;
+    const dist = Math.hypot(dx, dy);
+    const clamped = Math.min(dist, touchStick.maxR);
+    const ang = Math.atan2(dy, dx);
+    const kx = dist > 0.001 ? Math.cos(ang) * clamped : 0;
+    const ky = dist > 0.001 ? Math.sin(ang) * clamped : 0;
+    touchStick.x = kx / touchStick.maxR; // -1 (left) .. +1 (right)
+    touchStick.y = -ky / touchStick.maxR; // -1 (back) .. +1 (forward)
+    if (turnKnob) turnKnob.style.transform = `translate(${kx.toFixed(1)}px, ${ky.toFixed(1)}px)`;
+  };
+  const resetStick = () => {
+    touchStick.id = null;
+    touchStick.x = 0;
+    touchStick.y = 0;
+    if (turnKnob) turnKnob.style.transform = 'translate(0px, 0px)';
+  };
+  turnPad.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    audio.init();
+    const rect = turnPad.getBoundingClientRect();
+    touchStick.id = e.pointerId;
+    touchStick.cx = rect.left + rect.width * 0.5;
+    touchStick.cy = rect.top + rect.height * 0.5;
+    turnPad.setPointerCapture(e.pointerId);
+    updateStick(e.clientX, e.clientY);
+  });
+  turnPad.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== touchStick.id) return;
+    e.preventDefault();
+    updateStick(e.clientX, e.clientY);
+  });
+  turnPad.addEventListener('pointerup', (e) => { if (e.pointerId === touchStick.id) resetStick(); });
+  turnPad.addEventListener('pointercancel', (e) => { if (e.pointerId === touchStick.id) resetStick(); });
+}
+
+// Single-finger drag on canvas to steer / orbit camera on mobile
+const touchCam = { id: null, lastX: 0, lastY: 0 };
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'touch') return;
+  if (hud.isPanelOpen() || hangar.openState) return;
+  audio.init();
+  if (touchCam.id === null) {
+    touchCam.id = e.pointerId;
+    touchCam.lastX = e.clientX;
+    touchCam.lastY = e.clientY;
+  }
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'touch' || e.pointerId !== touchCam.id) return;
+  const dx = e.clientX - touchCam.lastX;
+  const dy = e.clientY - touchCam.lastY;
+  touchCam.lastX = e.clientX;
+  touchCam.lastY = e.clientY;
+  if (state.lookBack || state.photoMode) {
+    state.orbitYaw -= dx * 0.0075;
+    state.orbitPitch = THREE.MathUtils.clamp(state.orbitPitch + dy * 0.006, -0.55, 0.95);
+  } else {
+    const sign = state.invertY ? 1 : -1;
+    pendingMouseX -= dx * 0.0042;
+    pendingMouseY += dy * 0.0034 * sign;
+  }
+});
+const endTouchCam = (e) => { if (e.pointerId === touchCam.id) touchCam.id = null; };
+canvas.addEventListener('pointerup', endTouchCam);
+canvas.addEventListener('pointercancel', endTouchCam);
+
+// Touch hold buttons (Boost / Up-Jump / Down)
 document.querySelectorAll('#touch [data-hold]').forEach((btn) => {
   const code = btn.dataset.hold;
   btn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    e.stopPropagation();
     audio.init();
-    keys.add(code);
+    btn.classList.add('pressed');
+    if (code === 'KeyE' && flight.landed) {
+      flight.triggerJump();
+    } else {
+      keys.add(code);
+    }
   });
-  const release = () => keys.delete(code);
+  const release = () => {
+    btn.classList.remove('pressed');
+    keys.delete(code);
+  };
   btn.addEventListener('pointerup', release);
   btn.addEventListener('pointercancel', release);
   btn.addEventListener('pointerleave', release);
+});
+
+// Touch Attack (3-hit melee combo) & Front Free-Look toggle
+document.getElementById('touchAttack')?.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  audio.init();
+  triggerMeleeAttack();
+});
+document.getElementById('touchLookBack')?.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  audio.init();
+  state.lookBack = !state.lookBack;
+  state.orbitYaw = 0;
+  state.orbitPitch = 0.14;
+  hud.showToast(state.lookBack ? '正面自由视角' : '跟随视角', 'B');
 });
 
 // Camera update
@@ -653,9 +766,11 @@ function animate() {
   }
 
   if (!state.photoMode && !hangar.openState) {
+    const stickThrottle = Math.abs(touchStick.y) > 0.12 ? touchStick.y : 0;
+    const stickTurn = Math.abs(touchStick.x) > 0.12 ? touchStick.x : 0;
     const input = {
-      throttle: (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0),
-      turn: (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0),
+      throttle: THREE.MathUtils.clamp((keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0) + stickThrottle, -1, 1),
+      turn: THREE.MathUtils.clamp((keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0) + stickTurn, -1, 1),
       pitch: (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0),
       lift: (keys.has('KeyE') ? 1 : 0) - (keys.has('KeyQ') ? 1 : 0),
       boost: keys.has('ShiftLeft') || keys.has('ShiftRight'),

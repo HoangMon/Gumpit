@@ -639,6 +639,240 @@ body.hidden #reveal { display: grid; }
 
 #touch { display: none; }
 
+/* ==========================================================================
+   MINIMAL MOBILE / TOUCH INTERFACE (Phone & Tablet)
+   ========================================================================== */
+body.mobile {
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+body.mobile #hud:before {
+  background: linear-gradient(180deg, #061c3438, transparent 15%, transparent 86%, #09193332);
+}
+
+/* Declutter top bar: keep only Hangar, slim speed/alt, and 3 essential tool icons */
+body.mobile #insignia {
+  left: max(12px, env(safe-area-inset-left));
+  top: max(10px, env(safe-area-inset-top));
+  height: 36px;
+  gap: 8px;
+}
+body.mobile #insignia > svg {
+  width: 28px;
+  height: 24px;
+}
+body.mobile #insignia div,
+body.mobile #langSwitch,
+body.mobile #hangarKey kbd,
+body.mobile #hints,
+body.mobile #course,
+body.mobile #tools [data-do="tour"],
+body.mobile #tools [data-do="chart"],
+body.mobile #tools [data-do="photo"],
+body.mobile #tools [data-do="sound"] {
+  display: none !important;
+}
+body.mobile #hangarKey {
+  padding: 5px 10px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+body.mobile #tools {
+  right: max(12px, env(safe-area-inset-right));
+  top: max(10px, env(safe-area-inset-top));
+  gap: 6px;
+}
+body.mobile #tools button {
+  width: 34px;
+  height: 34px;
+  background: #0b223855;
+  border: 1px solid #ffffff30;
+  border-radius: 50%;
+  backdrop-filter: blur(6px);
+}
+
+/* Ultra-minimal compact telemetry pills at top-center (clears entire bottom half for thumbs!) */
+body.mobile #readout {
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  top: max(10px, env(safe-area-inset-top));
+  transform: translateX(-105%);
+  width: auto;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: #091c3055;
+  border: 1px solid #ffffff22;
+  backdrop-filter: blur(6px);
+}
+body.mobile #height {
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  top: max(10px, env(safe-area-inset-top));
+  transform: translateX(8%);
+  width: auto;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: #091c3055;
+  border: 1px solid #ffffff22;
+  backdrop-filter: blur(6px);
+}
+body.mobile #readout .tag,
+body.mobile #readout .rail,
+body.mobile #readout #reserve,
+body.mobile #height .tag,
+body.mobile #height .route {
+  display: none !important;
+}
+body.mobile .gauge .numeral {
+  margin: 0;
+  gap: 3px;
+}
+body.mobile .gauge .numeral em {
+  font-size: 14px;
+  font-weight: 600;
+}
+body.mobile .gauge .numeral small {
+  font-size: 9px;
+  opacity: 0.78;
+}
+
+/* Minimal Dual-Thumb Controls */
+body.mobile #touch {
+  display: block;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+body.mobile #turnPad {
+  position: fixed;
+  top: auto;
+  left: max(20px, env(safe-area-inset-left));
+  bottom: max(22px, env(safe-area-inset-bottom));
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff45;
+  background: radial-gradient(circle, #0c223828 0%, #091a2e55 100%);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  touch-action: none;
+}
+body.mobile #turnPad i {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffffffdd, #a8d8ff88);
+  border: 1px solid #ffffffaa;
+  box-shadow: 0 2px 12px #001b3666;
+  transition: transform 0.05s linear;
+}
+
+body.mobile #touchActions {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  width: 152px;
+  height: 152px;
+  pointer-events: none;
+}
+body.mobile #touchActions button {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #ffffff48;
+  background: #0b203666;
+  backdrop-filter: blur(6px);
+  color: #eef6ff;
+  font-size: 16px;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+}
+body.mobile #touchActions button:active,
+body.mobile #touchActions button.pressed {
+  transform: scale(0.92);
+  background: #f9dc9938;
+  border-color: var(--gold);
+  color: var(--gold);
+}
+body.mobile #touchAttack {
+  right: 0;
+  bottom: 0;
+  width: 64px;
+  height: 64px;
+  font-size: 24px;
+  border-color: #f9dc99aa;
+  background: radial-gradient(circle, #f9dc992e, #0d223880);
+  color: var(--gold);
+  box-shadow: 0 0 16px #f9dc9933;
+}
+body.mobile #touchBoost {
+  right: 76px;
+  bottom: 8px;
+  width: 52px;
+  height: 52px;
+  border-color: #70f5ff88;
+  color: #7ef5ff;
+}
+body.mobile #touchBoost svg {
+  width: 22px;
+  height: 22px;
+}
+body.mobile #touchUp {
+  right: 12px;
+  bottom: 76px;
+  width: 48px;
+  height: 48px;
+  font-size: 15px;
+}
+body.mobile #touchDown {
+  right: 72px;
+  bottom: 70px;
+  width: 44px;
+  height: 44px;
+  font-size: 14px;
+}
+body.mobile #touchLookBack {
+  right: 14px;
+  bottom: 132px;
+  width: 36px;
+  height: 36px;
+  font-size: 14px;
+  opacity: 0.88;
+}
+
+/* Mobile-friendly Hangar layout */
+body.mobile #hangar[open] {
+  grid-template-columns: 1fr;
+  grid-template-rows: 40% 60%;
+}
+body.mobile #outfit {
+  border-left: 0;
+  border-top: 1px solid var(--line);
+}
+body.mobile #bench {
+  padding: 12px 14px;
+}
+body.mobile #hangarTabs {
+  padding: 10px 14px 8px;
+}
+body.mobile #bayActions {
+  padding: 10px 14px;
+}
+body.mobile .stageTools .mouseHelp {
+  display: none;
+}
+
 @keyframes breathe {
   from { opacity: 0.35; }
   to { opacity: 1; }

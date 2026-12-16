@@ -110,12 +110,14 @@
   <div id="toast" aria-live="polite"><b></b><span></span></div>
 
   <div id="touch">
-    <div id="turnPad"><i></i></div>
-    <button data-do="land" id="touchLand" data-i18n="着陆">着陆</button>
-    <button data-hold="Space" data-i18n="悬停">悬停</button>
-    <button data-hold="KeyS">−</button>
-    <button data-hold="KeyW">＋</button>
-    <button data-hold="ShiftLeft" aria-label="加力"><svg><use href="#ic-up"/></svg></button>
+    <div id="turnPad" aria-label="Move Joystick"><i></i></div>
+    <div id="touchActions">
+      <button id="touchLookBack" type="button" class="touchMini" aria-label="Front Camera">👁</button>
+      <button id="touchUp" type="button" class="touchBtn" data-hold="KeyE" aria-label="Jump / Up">▲</button>
+      <button id="touchDown" type="button" class="touchBtn" data-hold="KeyQ" aria-label="Down / Land">▼</button>
+      <button id="touchBoost" type="button" class="touchBtn touchBoost" data-hold="ShiftLeft" aria-label="Boost"><svg><use href="#ic-up"/></svg></button>
+      <button id="touchAttack" type="button" class="touchBtn touchAttack" aria-label="Attack">⚔</button>
+    </div>
   </div>
 </div>
 
