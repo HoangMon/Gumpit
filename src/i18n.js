@@ -106,6 +106,9 @@ const DICT = {
   '天井前坪': 'Well Approach',
   '云舟前甲板': 'Ark Foredeck',
   '引雷台': 'Lightning Platform',
+  '武器库': 'Weapons',
+  '卸下全部': 'Unarmed',
+  '默认空手优化 · 按所属机体分类选择武器': 'Unarmed by default · Weapons grouped by model',
 };
 
 let langPref = localStorage.getItem('changfeng.lang') || 'auto';

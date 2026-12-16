@@ -68,53 +68,202 @@ export const REALMS = [
 export const AIRFRAMES = [
   {
     id: 'extreme',
-    name: '极限高达',
+    name: 'Extreme Gundam',
     serial: 'EX-01 · EXTREME GUNDAM',
+    glbUrl: 'assets/models/extreme_gundam.glb',
     defaults: { armor: '#254a96', silk: '#d4364a', glow: '#66f2ff', finish: 'pearl' },
     stats: { speedMul: 1.14, turnMul: 1.14 },
   },
   {
     id: 'gundam02',
-    name: '二号机高达',
-    serial: 'EX-02 · GUNDAM UNIT 02',
+    name: 'Ootori Strike Gundam',
+    serial: 'GAT-X105E · OOTORI STRIKE',
+    glbUrl: 'assets/models/gundam_02.glb',
+    modularWings: true,
     defaults: { armor: '#e8eef5', silk: '#2c5ba8', glow: '#70f5ff', finish: 'pearl' },
     stats: { speedMul: 1.15, turnMul: 1.12 },
   },
   {
-    id: 'vidar',
-    name: '高达维达尔',
-    serial: 'ASW-G-XX · GUNDAM VIDAR',
-    defaults: { armor: '#2563a8', silk: '#161b26', glow: '#ff3b6b', finish: 'matte' },
-    stats: { speedMul: 1.12, turnMul: 1.12 },
+    id: 'aile_strike',
+    name: 'Aile Strike Gundam',
+    serial: 'GAT-X105 · AILE STRIKE',
+    glbUrl: 'assets/models/aile_strike.glb',
+    modularWings: true,
+    defaults: { armor: '#eef2f8', silk: '#c9303e', glow: '#66f2ff', finish: 'pearl' },
+    stats: { speedMul: 1.15, turnMul: 1.14 },
   },
   {
-    id: 'longwind',
-    name: '长风',
-    serial: 'CF-00 · LONGWIND',
-    defaults: { armor: '#eceef2', silk: '#b3263a', glow: '#61e0ff', finish: 'pearl' },
-    stats: { speedMul: 1.04, turnMul: 1.05 },
+    id: 'justice',
+    name: 'Justice Gundam',
+    serial: 'ZGMF-X09A · JUSTICE',
+    glbUrl: 'assets/models/justice_gundam.glb',
+    modularWings: true,
+    defaults: { armor: '#b92d46', silk: '#e8eef5', glow: '#ff66a8', finish: 'pearl' },
+    stats: { speedMul: 1.16, turnMul: 1.15 },
   },
   {
-    id: 'firekite',
-    name: '赤鸢',
-    serial: 'CF-01 · FIREKITE',
-    defaults: { armor: '#ca2e22', silk: '#ffc059', glow: '#ff8a47', finish: 'pearl' },
-    stats: { speedMul: 1.08, turnMul: 1.08 },
+    id: 'bael',
+    name: 'Gundam Bael',
+    serial: 'ASW-G-01 · GUNDAM BAEL',
+    glbUrl: 'assets/models/gundam_bael.glb',
+    modularWings: true,
+    defaults: { armor: '#f0f4fa', silk: '#234a94', glow: '#ffe17a', finish: 'pearl' },
+    stats: { speedMul: 1.16, turnMul: 1.16 },
   },
   {
-    id: 'aegis',
-    name: '玄甲',
-    serial: 'CF-02 · AEGIS',
-    defaults: { armor: '#36436f', silk: '#dba658', glow: '#9ec4ff', finish: 'brushed' },
-    stats: { speedMul: 0.96, turnMul: 0.96 },
+    id: 'barbatos_4th',
+    name: 'Barbatos 4th Form',
+    serial: 'ASW-G-08 · BARBATOS 4TH',
+    glbUrl: 'assets/models/barbatos_4th.glb',
+    defaults: { armor: '#eef2f6', silk: '#274d96', glow: '#ff4f5e', finish: 'matte' },
+    stats: { speedMul: 1.14, turnMul: 1.16 },
   },
   {
-    id: 'selene',
-    name: '望舒',
-    serial: 'CF-03 · SELENE',
-    defaults: { armor: '#75c9c0', silk: '#233554', glow: '#74f9ff', finish: 'chrome' },
-    stats: { speedMul: 1.03, turnMul: 1.06 },
+    id: 'barbatos_1st',
+    name: 'Barbatos 1st Form',
+    serial: 'ASW-G-08-1 · BARBATOS 1ST',
+    glbUrl: 'assets/models/barbatos_1st.glb',
+    defaults: { armor: '#e8ecf2', silk: '#274d96', glow: '#ff5c6a', finish: 'matte' },
+    stats: { speedMul: 1.12, turnMul: 1.15 },
   },
+  {
+    id: 'gundam_ex',
+    name: 'Gundam EX',
+    serial: 'RX-78(G)E · GUNDAM EX',
+    glbUrl: 'assets/models/gundam_ex.glb',
+    defaults: { armor: '#e6ebf0', silk: '#c4323b', glow: '#ff5252', finish: 'matte' },
+    stats: { speedMul: 1.11, turnMul: 1.13 },
+  },
+  {
+    id: 'lah_gundam',
+    name: 'LAH Gundam',
+    serial: 'EG-01 · LAH GUNDAM',
+    glbUrl: 'assets/models/lah_gundam.glb',
+    defaults: { armor: '#f2f5f9', silk: '#c92e3b', glow: '#5cf2ff', finish: 'pearl' },
+    stats: { speedMul: 1.12, turnMul: 1.14 },
+  },
+  {
+    id: 'rx78_2',
+    name: 'RX-78-2 Gundam',
+    serial: 'RX-78-2 · CLASSIC',
+    glbUrl: 'assets/models/rx78_2.glb',
+    defaults: { armor: '#eef2f7', silk: '#224b94', glow: '#ffe27a', finish: 'matte' },
+    stats: { speedMul: 1.08, turnMul: 1.1 },
+  },
+  {
+    id: 'rx78_2_p2',
+    name: 'RX-78-2 (Saber Ver.)',
+    serial: 'RX-78-2S · SABER VER',
+    glbUrl: 'assets/models/rx78_2_saber.glb',
+    defaults: { armor: '#eef2f7', silk: '#c92e3b', glow: '#ff66a8', finish: 'matte' },
+    stats: { speedMul: 1.08, turnMul: 1.11 },
+  },
+  {
+    id: 'ez8',
+    name: 'RX-79[G] Ez-8',
+    serial: 'RX-79[G]Ez-8 · GROUND',
+    glbUrl: 'assets/models/ez8_gundam.glb',
+    defaults: { armor: '#e4e8ec', silk: '#2f4562', glow: '#66f2ff', finish: 'matte' },
+    stats: { speedMul: 1.07, turnMul: 1.09 },
+  },
+  {
+    id: 'gm_sniper',
+    name: 'GM Sniper Custom',
+    serial: 'RGM-79SC · GM SNIPER',
+    glbUrl: 'assets/models/gm_sniper.glb',
+    defaults: { armor: '#55735c', silk: '#2b3932', glow: '#ffe169', finish: 'matte' },
+    stats: { speedMul: 1.08, turnMul: 1.1 },
+  },
+  {
+    id: 'rgm79_gm',
+    name: 'RGM-79 GM',
+    serial: 'RGM-79 · FEDERATION GM',
+    glbUrl: 'assets/models/rgm79_gm.glb',
+    defaults: { armor: '#e5ece8', silk: '#c43a3a', glow: '#75ff9e', finish: 'matte' },
+    stats: { speedMul: 1.05, turnMul: 1.08 },
+  },
+  {
+    id: 'kampfer',
+    name: 'MS-18E Kämpfer',
+    serial: 'MS-18E · KÄMPFER',
+    glbUrl: 'assets/models/kampfer.glb',
+    defaults: { armor: '#1c4488', silk: '#1b2230', glow: '#ffe070', finish: 'brushed' },
+    stats: { speedMul: 1.15, turnMul: 1.14 },
+  },
+  {
+    id: 'zaku_ii',
+    name: 'MS-06 Zaku II',
+    serial: 'MS-06 · ZAKU II',
+    glbUrl: 'assets/models/zaku_ii.glb',
+    defaults: { armor: '#4c7352', silk: '#2a3d2e', glow: '#ff4c8b', finish: 'matte' },
+    stats: { speedMul: 1.05, turnMul: 1.07 },
+  },
+];
+
+/**
+ * Unified Weapon Inventory categorized by owner model.
+ * By default, all models enter combat UNARMED (weapons detached/hidden for optimization).
+ * Selecting a weapon in Hangar equips the model's native GLB weapon bone (when owner matches)
+ * or mounts a matching 3D weapon mesh (when used cross-model / on unrigged frames).
+ */
+export const WEAPON_INVENTORY = [
+  // Ootori Strike Gundam (gundam02)
+  { id: 'ootori_sword', ownerId: 'gundam02', ownerName: 'Ootori Strike Gundam', name: 'Anti-Ship Sword', slot: 'rightHand', kind: 'sword', beamColor: '#ff70c8', accent: 0xc92c3e, boneKeys: ['046'] },
+  { id: 'ootori_shield', ownerId: 'gundam02', ownerName: 'Ootori Strike Gundam', name: 'Ootori Shield', slot: 'leftHand', kind: 'shield', accent: 0x202630, boneKeys: ['048'] },
+
+  // Aile Strike Gundam (aile_strike)
+  { id: 'aile_rifle', ownerId: 'aile_strike', ownerName: 'Aile Strike Gundam', name: '57mm Beam Rifle', slot: 'rightHand', kind: 'rifle', beamColor: '#66f2ff', accent: 0x2c5ba8, boneKeys: ['033'] },
+  { id: 'aile_shield', ownerId: 'aile_strike', ownerName: 'Aile Strike Gundam', name: 'Anti-Beam Shield', slot: 'leftHand', kind: 'shield', accent: 0xc92e3b, boneKeys: ['034'] },
+
+  // Justice Gundam (justice)
+  { id: 'justice_saber_r', ownerId: 'justice', ownerName: 'Justice Gundam', name: 'Lacerta Beam Saber (R)', slot: 'rightHand', kind: 'saber', beamColor: '#ff5ca8', accent: 0xb92d46, boneKeys: ['47'] },
+  { id: 'justice_saber_l', ownerId: 'justice', ownerName: 'Justice Gundam', name: 'Lacerta Beam Saber (L)', slot: 'leftHand', kind: 'saber', beamColor: '#ff5ca8', accent: 0xb92d46, boneKeys: ['45'] },
+  { id: 'justice_rifle', ownerId: 'justice', ownerName: 'Justice Gundam', name: 'Lupus Beam Rifle', slot: 'rightHand', kind: 'rifle', beamColor: '#ff66a8', accent: 0xb92d46, boneKeys: ['50'] },
+  { id: 'justice_boomerang', ownerId: 'justice', ownerName: 'Justice Gundam', name: 'Bassel Beam Boomerang', slot: 'rightHand', kind: 'boomerang', beamColor: '#ff5ca8', accent: 0xb92d46, boneKeys: ['53'] },
+  { id: 'justice_shield', ownerId: 'justice', ownerName: 'Justice Gundam', name: 'Laminated Anti-Beam Shield', slot: 'leftHand', kind: 'shield', accent: 0xb92d46, boneKeys: ['54', '55'] },
+
+  // Gundam Bael (bael)
+  { id: 'bael_swords', ownerId: 'bael', ownerName: 'Gundam Bael', name: 'Dual Bael Swords', slot: 'dual', kind: 'sword', beamColor: '#ffe07a', accent: 0x234a94, boneKeys: ['0102'] },
+
+  // Barbatos 4th Form (barbatos_4th)
+  { id: 'barb4_mace', ownerId: 'barbatos_4th', ownerName: 'Barbatos 4th Form', name: 'Barbatos Giant Mace', slot: 'rightHand', kind: 'mace', accent: 0x3b4352, boneKeys: ['064'] },
+  { id: 'barb4_katana', ownerId: 'barbatos_4th', ownerName: 'Barbatos 4th Form', name: 'Long Sword (Katana)', slot: 'rightHand', kind: 'sword', beamColor: '#d0e8ff', accent: 0x274d96, boneKeys: ['065'] },
+  { id: 'barb4_cannon', ownerId: 'barbatos_4th', ownerName: 'Barbatos 4th Form', name: '300mm Smoothbore Gun', slot: 'rightHand', kind: 'cannon', accent: 0x3a4250, boneKeys: ['066'] },
+
+  // Barbatos 1st Form (barbatos_1st)
+  { id: 'barb1_mace', ownerId: 'barbatos_1st', ownerName: 'Barbatos 1st Form', name: 'Barbatos 1st Mace', slot: 'rightHand', kind: 'mace', accent: 0x3b4352, boneKeys: ['064'] },
+
+  // Gundam EX (gundam_ex)
+  { id: 'ex_rifle', ownerId: 'gundam_ex', ownerName: 'Gundam EX', name: 'EX Beam Rifle', slot: 'rightHand', kind: 'rifle', beamColor: '#ff6666', accent: 0xc4323b, boneKeys: ['038'] },
+  { id: 'ex_shield', ownerId: 'gundam_ex', ownerName: 'Gundam EX', name: 'EX Combat Shield', slot: 'leftHand', kind: 'shield', accent: 0xc4323b, boneKeys: ['037'] },
+  { id: 'ex_gatling', ownerId: 'gundam_ex', ownerName: 'Gundam EX', name: 'Shoulder Gatling Gun', slot: 'rightHand', kind: 'gatling', accent: 0x353c48, boneKeys: ['019'] },
+
+  // LAH Gundam (lah_gundam)
+  { id: 'lah_naginata', ownerId: 'lah_gundam', ownerName: 'LAH Gundam', name: 'Beam Naginata (Javelin)', slot: 'rightHand', kind: 'naginata', beamColor: '#5cf2ff', accent: 0xc92e3b, boneKeys: ['062'] },
+  { id: 'lah_rifle', ownerId: 'lah_gundam', ownerName: 'LAH Gundam', name: 'LAH Beam Rifle', slot: 'rightHand', kind: 'rifle', beamColor: '#5cf2ff', accent: 0x2c5ba8, boneKeys: ['064'] },
+  { id: 'lah_shield', ownerId: 'lah_gundam', ownerName: 'LAH Gundam', name: 'LAH Shield', slot: 'leftHand', kind: 'shield', accent: 0xc92e3b, boneKeys: ['065', '066'] },
+
+  // RX-78-2 Gundam (rx78_2)
+  { id: 'rx78_rifle', ownerId: 'rx78_2', ownerName: 'RX-78-2 Gundam', name: 'BOWA Beam Rifle', slot: 'rightHand', kind: 'rifle', beamColor: '#ff66a8', accent: 0x224b94, boneKeys: ['45'] },
+  { id: 'rx78_shield', ownerId: 'rx78_2', ownerName: 'RX-78-2 Gundam', name: 'RX-78-2 Shield', slot: 'leftHand', kind: 'shield', accent: 0xc92e3b, boneKeys: ['41'] },
+  { id: 'rx78_bazooka', ownerId: 'rx78_2', ownerName: 'RX-78-2 Gundam', name: 'Hyper Bazooka', slot: 'rightHand', kind: 'bazooka', accent: 0x3b4454, boneKeys: ['46'] },
+
+  // RX-78-2 Saber Ver. (rx78_2_p2)
+  { id: 'rx78s_saber', ownerId: 'rx78_2_p2', ownerName: 'RX-78-2 (Saber Ver.)', name: 'RX-78 Beam Saber', slot: 'rightHand', kind: 'saber', beamColor: '#ff66a8', accent: 0xc92e3b, boneKeys: ['43'] },
+  { id: 'rx78s_shield', ownerId: 'rx78_2_p2', ownerName: 'RX-78-2 (Saber Ver.)', name: 'RX-78 Saber Shield', slot: 'leftHand', kind: 'shield', accent: 0xc92e3b, boneKeys: ['41'] },
+
+  // GM Sniper Custom (gm_sniper)
+  { id: 'gms_sniper', ownerId: 'gm_sniper', ownerName: 'GM Sniper Custom', name: 'R-4 Beam Sniper Rifle', slot: 'rightHand', kind: 'sniper', beamColor: '#ffe169', accent: 0x455c4a, boneKeys: ['033'] },
+  { id: 'gms_gun', ownerId: 'gm_sniper', ownerName: 'GM Sniper Custom', name: 'Beam Spray Gun', slot: 'rightHand', kind: 'rifle', beamColor: '#ffe169', accent: 0x455c4a, boneKeys: ['037'] },
+
+  // RGM-79 GM (rgm79_gm)
+  { id: 'gm_gun', ownerId: 'rgm79_gm', ownerName: 'RGM-79 GM', name: 'GM Beam Spray Gun', slot: 'rightHand', kind: 'rifle', beamColor: '#75ff9e', accent: 0xc43a3a, boneKeys: ['020'] },
+  { id: 'gm_shield', ownerId: 'rgm79_gm', ownerName: 'RGM-79 GM', name: 'GM Shield', slot: 'leftHand', kind: 'shield', accent: 0xc43a3a, boneKeys: ['012'] },
+  { id: 'gm_saber', ownerId: 'rgm79_gm', ownerName: 'RGM-79 GM', name: 'GM Beam Saber', slot: 'rightHand', kind: 'saber', beamColor: '#ff66a8', accent: 0xc43a3a, boneKeys: ['022'] },
+
+  // MS-06 Zaku II (zaku_ii)
+  { id: 'zaku_mg', ownerId: 'zaku_ii', ownerName: 'MS-06 Zaku II', name: '120mm Zaku Machine Gun', slot: 'rightHand', kind: 'machinegun', accent: 0x4c7352, boneKeys: ['025'] },
+  { id: 'zaku_hawk', ownerId: 'zaku_ii', ownerName: 'MS-06 Zaku II', name: 'Heat Hawk', slot: 'rightHand', kind: 'hawk', beamColor: '#ff9038', accent: 0x5c4775, boneKeys: ['028'] },
 ];
 
 export const FINISHES = [

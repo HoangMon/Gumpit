@@ -144,13 +144,28 @@
     </div>
   </div>
   <section id="outfit">
+    <div id="hangarTabs" role="tablist">
+      <button id="tabModels" type="button" role="tab" aria-selected="true" data-i18n="机体">机体</button>
+      <button id="tabWeapons" type="button" role="tab" aria-selected="false">⚔ <span data-i18n="武器库">武器库</span> <small id="weaponCountBadge">0</small></button>
+      <button id="leaveHangar" aria-label="取消并返回" title="取消并返回"><svg><use href="#ic-close"/></svg></button>
+    </div>
     <div id="bench">
-      <div class="rackLabel"><h2 data-i18n="机体">机体</h2><button id="rotateGlbBtn" type="button" title="旋转 90°" hidden>↻ 90°</button><button id="importGlbBtn" type="button" data-i18n="导入 .GLB 模型">导入 .GLB 模型</button><input id="glbInput" type="file" accept=".glb,.gltf" hidden><button id="leaveHangar" aria-label="取消并返回" title="取消并返回"><svg><use href="#ic-close"/></svg></button></div>
-      <div id="models" class="bayOptions" role="group" aria-label="机体"></div>
-      <div class="rackLabel"><h2 data-i18n="涂装">涂装</h2><button id="factory"><svg><use href="#ic-reset"/></svg><span data-i18n="恢复预设">恢复预设</span></button></div>
-      <div id="paints"></div>
-      <div class="rackLabel"><h2 data-i18n="装甲材质">装甲材质</h2></div>
-      <div id="finishes" class="bayOptions" role="group" aria-label="装甲材质"></div>
+      <div id="modelsPane">
+        <div class="rackLabel"><h2 data-i18n="机体">机体</h2><button id="rotateGlbBtn" type="button" title="旋转 90°" hidden>↻ 90°</button><button id="importGlbBtn" type="button" data-i18n="导入 .GLB 模型">导入 .GLB 模型</button><input id="glbInput" type="file" accept=".glb,.gltf" hidden></div>
+        <div id="models" class="bayOptions" role="group" aria-label="机体"></div>
+        <div class="rackLabel"><h2 data-i18n="涂装">涂装</h2><button id="factory"><svg><use href="#ic-reset"/></svg><span data-i18n="恢复预设">恢复预设</span></button></div>
+        <div id="paints"></div>
+        <div class="rackLabel"><h2 data-i18n="装甲材质">装甲材质</h2></div>
+        <div id="finishes" class="bayOptions" role="group" aria-label="装甲材质"></div>
+      </div>
+      <div id="weaponsPane" hidden>
+        <div class="rackLabel">
+          <h2>⚔ <span data-i18n="武器库">武器库</span></h2>
+          <button id="clearWeaponsBtn" type="button" data-i18n="卸下全部">卸下全部</button>
+        </div>
+        <p class="weaponHint" data-i18n="默认空手优化 · 按所属机体分类选择武器">默认空手优化 · 按所属机体分类选择武器</p>
+        <div id="weaponGroups"></div>
+      </div>
     </div>
     <div id="bayActions">
       <button id="discard" data-i18n="取消">取消</button>

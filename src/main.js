@@ -21,10 +21,12 @@ const savedOutfit = (() => {
     const raw = localStorage.getItem('changfeng.outfit.v2');
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (AIRFRAMES.some((a) => a.id === parsed.model)) return parsed;
+      if (AIRFRAMES.some((a) => a.id === parsed.model)) {
+        return { weapons: [], ...parsed };
+      }
     }
   } catch {}
-  return { model: AIRFRAMES[0].id, ...AIRFRAMES[0].defaults };
+  return { model: AIRFRAMES[0].id, ...AIRFRAMES[0].defaults, weapons: [] };
 })();
 
 const state = {

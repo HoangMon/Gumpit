@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { FINISHES } from './config.js';
+import { AIRFRAMES, FINISHES, WEAPON_INVENTORY } from './config.js';
 import { CadBuilder, sampleSpline } from './cadMesh.js';
 import { getTextureLibrary } from './textures.js';
 import { buildGundamVidar } from './vidar.js';
-import { buildGLBRig, updateGLBRig } from './glbRig.js';
+import { buildGLBRig, updateGLBRig, syncNativeWeapons, snapActiveNativeWeapons } from './glbRig.js';
+import { createWeaponMesh } from './weapons.js';
 
 function getFinish(id) {
   return FINISHES.find((f) => f.id === id) || FINISHES[0];
@@ -700,7 +701,9 @@ export class MechaRig {
 
   applyOutfit(outfit) {
     const modelChanged = outfit.model !== this.outfit.model;
-    this.outfit = { ...outfit };
+    const prevWeapons = JSON.stringify(this.outfit.weapons || []);
+    const nextWeapons = JSON.stringify(outfit.weapons || []);
+    this.outfit = { ...outfit, weapons: [...(outfit.weapons || [])] };
 
     const fin = getFinish(outfit.finish);
     this.mats.armor.color.set(outfit.armor);
@@ -717,16 +720,83 @@ export class MechaRig {
 
     if (modelChanged || this.isExternalGlb) {
       this.buildAirframe(outfit.model);
+    } else if (prevWeapons !== nextWeapons) {
+      this.syncEquippedWeapons();
     }
   }
 
-  loadCustomGLB(url, yawOffset = Math.PI, onLoaded = null, { isBuiltin = false } = {}) {
+  _clearProceduralWeapons() {
+    if (!this.proceduralWeapons) this.proceduralWeapons = [];
+    for (const m of this.proceduralWeapons) {
+      if (m.parent) m.parent.remove(m);
+    }
+    this.proceduralWeapons = [];
+  }
+
+  syncEquippedWeapons() {
+    this._clearProceduralWeapons();
+    const equippedIds = this.outfit?.weapons || [];
+    const fallbackDefs = syncNativeWeapons(this.glbRig, equippedIds, this.outfit?.model, WEAPON_INVENTORY);
+
+    for (const def of fallbackDefs) {
+      const mountSingle = (slotSide) => {
+        const mesh = createWeaponMesh(def, this.outfit?.glow || '#66f2ff');
+        let parent = null;
+        if (this.glbRig && this.glbRig.mode === 'bones') {
+          const handJoint = slotSide === 'leftHand'
+            ? this.glbRig.wristL || this.glbRig.forearmL
+            : this.glbRig.wristR || this.glbRig.forearmR;
+          if (handJoint && handJoint.node) {
+            parent = handJoint.node;
+            // Compensate for GLB model root scale so procedural weapon matches 6.8m Gundam scale!
+            const invScale = 1 / Math.max(0.001, this._glbModelScale || 1);
+            mesh.scale.setScalar(invScale * 0.85);
+            if (def.kind === 'shield') {
+              mesh.position.set(0, 0, 0);
+            }
+          }
+        } else if (slotSide === 'leftHand' && this.leftArm) {
+          parent = this.leftArm;
+          mesh.position.set(0.15, -1.35, -0.2);
+          mesh.rotation.y = Math.PI;
+        } else if (this.rightArm) {
+          parent = this.rightArm;
+          mesh.position.set(-0.15, -1.35, -0.2);
+          mesh.rotation.y = Math.PI;
+        } else {
+          // Unrigged GLB fallback: mount cleanly beside right/left side of body
+          parent = this.body;
+          const sx = slotSide === 'leftHand' ? -1.45 : 1.45;
+          mesh.position.set(sx, 0.05, -0.65);
+          mesh.rotation.y = Math.PI;
+        }
+        if (parent) {
+          parent.add(mesh);
+          this.proceduralWeapons.push(mesh);
+        }
+      };
+
+      if (def.slot === 'dual') {
+        mountSingle('rightHand');
+        mountSingle('leftHand');
+      } else {
+        mountSingle(def.slot);
+      }
+    }
+  }
+
+  loadCustomGLB(url, yawOffset = Math.PI, onLoaded = null, { isBuiltin = false, modelId = null } = {}) {
+    this._loadToken = (this._loadToken || 0) + 1;
+    const token = this._loadToken;
+
     this.customGlbUrl = url;
     this.isExternalGlb = !isBuiltin;
     this.customYawOffset = yawOffset;
     this.mixer = null;
     this.glbPivot = null;
     this.glbRig = null;
+    this._glbModelScale = 1;
+    this._clearProceduralWeapons();
     if (!this.gltfLoader) this.gltfLoader = new GLTFLoader();
     while (this.body.children.length) this.body.remove(this.body.children[0]);
     this.plumes = [];
@@ -736,14 +806,31 @@ export class MechaRig {
     this.leftWing = this.rightWing = this.leftLeg = this.rightLeg = this.leftArm = this.rightArm = null;
 
     this.gltfLoader.load(url, (gltf) => {
+      if (token !== this._loadToken) return; // Ignore stale async load if user switched models quickly!
       const model = gltf.scene;
-      const box = new THREE.Box3().setFromObject(model);
-      const size = box.getSize(new THREE.Vector3());
-      const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-      const scale = 6.8 / maxDim;
-      model.scale.setScalar(scale);
-      const center = box.getCenter(new THREE.Vector3()).multiplyScalar(scale);
-      model.position.sub(center);
+
+      // Build rig FIRST so detached weapon bones & extra dummy meshes are hidden and exact bodyBounds computed!
+      const rig = buildGLBRig(model, modelId);
+
+      let scale = 1;
+      if (rig.bodyBounds && rig.bodyBounds.height > 0.1) {
+        scale = 6.8 / rig.bodyBounds.height;
+        model.scale.setScalar(scale);
+        model.position.set(
+          -rig.bodyBounds.centerX * scale,
+          -rig.bodyBounds.centerY * scale,
+          -rig.bodyBounds.centerZ * scale
+        );
+      } else {
+        const box = new THREE.Box3().setFromObject(model);
+        const size = box.getSize(new THREE.Vector3());
+        const refDim = size.y > 0.001 ? size.y : Math.max(size.x, size.y, size.z, 0.001);
+        scale = 5.8 / refDim;
+        model.scale.setScalar(scale);
+        const center = box.getCenter(new THREE.Vector3()).multiplyScalar(scale);
+        model.position.sub(center);
+      }
+      this._glbModelScale = scale;
 
       model.traverse((n) => {
         if (n.isMesh) {
@@ -759,9 +846,7 @@ export class MechaRig {
       this.body.add(pivot);
 
       let status = 'STATIC MESH';
-      // Always prefer our exact procedural flight skeleton rig when bones/limbs are detected;
-      // only fall back to embedded AnimationMixer if no skeleton/limb rig is found.
-      this.glbRig = buildGLBRig(model);
+      this.glbRig = rig;
       if (this.glbRig.mode === 'bones') {
         status = `SKELETON · ${this.glbRig.count} JOINTS`;
       } else if (this.glbRig.mode === 'meshes') {
@@ -774,6 +859,9 @@ export class MechaRig {
         this.mixer.clipAction(preferred).play();
         status = `ANIMATION (${gltf.animations.length})`;
       }
+
+      // Sync equipped weapons (detached/hidden by default unless user selected weapons in Hangar!)
+      this.syncEquippedWeapons();
 
       for (const side of [-1, 1]) {
         const p = createPlumeCone(0.24, 3.6, this.mats.plume);
@@ -812,6 +900,7 @@ export class MechaRig {
     this.machCone = new THREE.Mesh(machGeo, machMat);
     this.machCone.position.set(0, 0.5, 0.2);
     this.body.add(this.machCone);
+    this.syncEquippedWeapons();
   }
 
   buildAirframe(modelId) {
@@ -826,13 +915,9 @@ export class MechaRig {
     this.wingTips = [];
     this.halo = null;
 
-    if (modelId === 'extreme') {
-      this.loadCustomGLB('assets/models/extreme_gundam.glb', Math.PI, null, { isBuiltin: true });
-      return;
-    }
-
-    if (modelId === 'gundam02') {
-      this.loadCustomGLB('assets/models/gundam_02.glb', Math.PI, null, { isBuiltin: true });
+    const af = AIRFRAMES.find((a) => a.id === modelId);
+    if (af && af.glbUrl) {
+      this.loadCustomGLB(af.glbUrl, Math.PI, null, { isBuiltin: true, modelId });
       return;
     }
 
@@ -854,6 +939,7 @@ export class MechaRig {
         this.plumes.push({ mesh: cone, baseLen: s.length });
       }
       this._addMachCone();
+      this.syncEquippedWeapons();
       return;
     }
 
@@ -951,6 +1037,7 @@ export class MechaRig {
     this.machCone = new THREE.Mesh(machGeo, machMat);
     this.machCone.position.set(0, 0.5, 0.2);
     this.body.add(this.machCone);
+    this.syncEquippedWeapons();
   }
 
   update(time, state) {
@@ -986,6 +1073,7 @@ export class MechaRig {
         state.onPackEvent,
         state.heightAboveGround ?? 0
       );
+      snapActiveNativeWeapons(this.glbRig);
     }
 
     // Animate 3D melee punch shockwave VFX (distinct per combo 1 / 2 / 3!)
