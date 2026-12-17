@@ -101,6 +101,214 @@ function createSilkRibbon(length, width, mat) {
   return mesh;
 }
 
+// Per-Gundam calibrated vernier nozzle positions & exhaust angles (in this.body space: +Z=Back, +Y=Up, +X=Right)
+// rotation.x > 0 pitches the +Z exhaust jet DOWNWARD (-Y, +Z) out of the backpack vernier bells!
+const THRUSTER_PROFILES = {
+  extreme: [
+    { pos: [-0.34, 0.96, 0.56], r: 0.15, len: 2.5, pHov: 0.88, pCru: 0.44, splay: -0.06 },
+    { pos: [0.34, 0.96, 0.56], r: 0.15, len: 2.5, pHov: 0.88, pCru: 0.44, splay: 0.06 },
+    { pos: [-0.84, 1.15, 0.62], r: 0.11, len: 1.9, pHov: 0.82, pCru: 0.36, splay: -0.18 },
+    { pos: [0.84, 1.15, 0.62], r: 0.11, len: 1.9, pHov: 0.82, pCru: 0.36, splay: 0.18 },
+  ],
+  gundam02: [
+    { pos: [-0.38, 1.02, 0.72], r: 0.16, len: 2.6, pHov: 0.82, pCru: 0.36, splay: -0.08 },
+    { pos: [0.38, 1.02, 0.72], r: 0.16, len: 2.6, pHov: 0.82, pCru: 0.36, splay: 0.08 },
+    { pos: [-0.22, 0.60, 0.62], r: 0.10, len: 1.7, pHov: 0.96, pCru: 0.52, splay: -0.04 },
+    { pos: [0.22, 0.60, 0.62], r: 0.10, len: 1.7, pHov: 0.96, pCru: 0.52, splay: 0.04 },
+  ],
+  aile_strike: [
+    { pos: [-0.34, 1.00, 0.68], r: 0.15, len: 2.5, pHov: 0.84, pCru: 0.38, splay: -0.08 },
+    { pos: [0.34, 1.00, 0.68], r: 0.15, len: 2.5, pHov: 0.84, pCru: 0.38, splay: 0.08 },
+    { pos: [-0.20, 0.62, 0.58], r: 0.10, len: 1.6, pHov: 0.96, pCru: 0.50, splay: -0.04 },
+    { pos: [0.20, 0.62, 0.58], r: 0.10, len: 1.6, pHov: 0.96, pCru: 0.50, splay: 0.04 },
+  ],
+  justice: [
+    { pos: [-0.42, 1.14, 0.74], r: 0.17, len: 2.7, pHov: 0.78, pCru: 0.32, splay: -0.08 },
+    { pos: [0.42, 1.14, 0.74], r: 0.17, len: 2.7, pHov: 0.78, pCru: 0.32, splay: 0.08 },
+  ],
+  bael: [
+    { pos: [-0.50, 1.14, 0.56], r: 0.15, len: 2.5, pHov: 0.94, pCru: 0.46, splay: -0.16 },
+    { pos: [0.50, 1.14, 0.56], r: 0.15, len: 2.5, pHov: 0.94, pCru: 0.46, splay: 0.16 },
+  ],
+  barbatos_4th: [
+    { pos: [-0.24, 1.02, 0.48], r: 0.13, len: 2.2, pHov: 1.04, pCru: 0.60, splay: -0.06 },
+    { pos: [0.24, 1.02, 0.48], r: 0.13, len: 2.2, pHov: 1.04, pCru: 0.60, splay: 0.06 },
+    { pos: [-0.42, 0.24, 0.34], r: 0.09, len: 1.4, pHov: 1.12, pCru: 0.68, splay: -0.14 },
+    { pos: [0.42, 0.24, 0.34], r: 0.09, len: 1.4, pHov: 1.12, pCru: 0.68, splay: 0.14 },
+  ],
+  barbatos_1st: [
+    { pos: [-0.24, 1.02, 0.48], r: 0.13, len: 2.2, pHov: 1.04, pCru: 0.60, splay: -0.06 },
+    { pos: [0.24, 1.02, 0.48], r: 0.13, len: 2.2, pHov: 1.04, pCru: 0.60, splay: 0.06 },
+  ],
+  kampfer: [
+    { pos: [-0.34, 1.16, 0.56], r: 0.15, len: 2.5, pHov: 0.90, pCru: 0.48, splay: -0.10 },
+    { pos: [0.34, 1.16, 0.56], r: 0.15, len: 2.5, pHov: 0.90, pCru: 0.48, splay: 0.10 },
+    { pos: [-0.34, 0.32, 0.52], r: 0.12, len: 1.9, pHov: 1.10, pCru: 0.66, splay: -0.12 },
+    { pos: [0.34, 0.32, 0.52], r: 0.12, len: 1.9, pHov: 1.10, pCru: 0.66, splay: 0.12 },
+  ],
+  zaku_ii: [
+    { pos: [-0.24, 0.96, 0.54], r: 0.14, len: 2.2, pHov: 1.04, pCru: 0.58, splay: -0.06 },
+    { pos: [0.24, 0.96, 0.54], r: 0.14, len: 2.2, pHov: 1.04, pCru: 0.58, splay: 0.06 },
+    { pos: [-0.22, 0.14, 0.48], r: 0.10, len: 1.5, pHov: 1.14, pCru: 0.68, splay: -0.08 },
+    { pos: [0.22, 0.14, 0.48], r: 0.10, len: 1.5, pHov: 1.14, pCru: 0.68, splay: 0.08 },
+  ],
+};
+const DEFAULT_THRUSTER_PROFILE = [
+  { pos: [-0.21, 0.96, 0.48], r: 0.135, len: 2.25, pHov: 1.02, pCru: 0.58, splay: -0.06 },
+  { pos: [0.21, 0.96, 0.48], r: 0.135, len: 2.25, pHov: 1.02, pCru: 0.58, splay: 0.06 },
+];
+
+let _nozzleFlareTex = null;
+function getNozzleFlareTexture() {
+  if (_nozzleFlareTex) return _nozzleFlareTex;
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.3, 'rgba(255,235,175,0.85)');
+  g.addColorStop(0.65, 'rgba(110,220,255,0.32)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  _nozzleFlareTex = new THREE.CanvasTexture(c);
+  return _nozzleFlareTex;
+}
+
+/**
+ * Creates a realistic multi-layered Gundam Vernier Plasma Jet:
+ *  - Custom GLSL turbulent outer flame with animated Mach shock-diamonds & soft Fresnel rim fade
+ *  - Blinding white-hot inner plasma core
+ *  - Additive radial nozzle-mouth flare
+ */
+function createThrusterJet(radius, length, glowColor) {
+  const grp = new THREE.Group();
+
+  // Parabolic rocket-plume geometry along +Z (0 at nozzle mouth -> +length at tip)
+  const segsR = 18;
+  const segsH = 14;
+  const outerGeo = new THREE.CylinderGeometry(0.01, radius, length, segsR, segsH, true);
+  outerGeo.translate(0, length * 0.5, 0);
+  outerGeo.rotateX(Math.PI * 0.5);
+  const posAttr = outerGeo.attributes.position;
+  for (let i = 0; i < posAttr.count; i++) {
+    const z = posAttr.getZ(i);
+    const t = Math.max(0, Math.min(1, z / length));
+    // Swells slightly right after nozzle exit, then tapers smoothly to a sharp plasma tip
+    const profile = Math.pow(1 - t, 0.72) * (0.72 + 0.55 * Math.sin(Math.min(1, t * 2.4) * Math.PI * 0.5));
+    const curR = Math.max(0.001, 1 - t);
+    const mul = profile / curR;
+    posAttr.setX(i, posAttr.getX(i) * mul);
+    posAttr.setY(i, posAttr.getY(i) * mul);
+  }
+  outerGeo.computeVertexNormals();
+
+  const uniforms = {
+    uTime: { value: 0 },
+    uBoost: { value: 0 },
+    uThrottle: { value: 0.4 },
+    uColorOuter: { value: new THREE.Color(glowColor || '#66e8ff') },
+    uColorCore: { value: new THREE.Color('#fff9e6') },
+  };
+
+  const outerMat = new THREE.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vNormalV;
+      varying vec3 vViewDir;
+      uniform float uTime;
+      uniform float uBoost;
+      void main() {
+        vUv = uv;
+        float t = 1.0 - uv.y; // 0 at nozzle -> 1 at tip
+        vec3 p = position;
+        // High-frequency plasma turbulence along exhaust stream
+        float wave = sin(t * 18.0 - uTime * (34.0 + uBoost * 18.0) + position.x * 9.0) * 0.08 * t;
+        float wave2 = cos(t * 27.0 - uTime * 46.0 + position.y * 9.0) * 0.06 * t;
+        p.x += wave * (1.0 + uBoost * 0.6);
+        p.y += wave2 * (1.0 + uBoost * 0.6);
+        vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
+        vNormalV = normalize(normalMatrix * normal);
+        vViewDir = normalize(-mvPos.xyz);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      varying vec2 vUv;
+      varying vec3 vNormalV;
+      varying vec3 vViewDir;
+      uniform float uTime;
+      uniform float uBoost;
+      uniform float uThrottle;
+      uniform vec3 uColorOuter;
+      uniform vec3 uColorCore;
+      void main() {
+        float t = 1.0 - vUv.y; // 0 at nozzle -> 1 at tip
+        float fresnel = pow(abs(dot(normalize(vNormalV), normalize(vViewDir))), 0.65);
+
+        // Pulsing supersonic Mach shock-diamonds!
+        float diamond = 0.5 + 0.5 * sin(t * 24.0 - uTime * (38.0 + uBoost * 20.0));
+        float shock = smoothstep(0.55, 0.98, diamond) * (1.0 - t) * 0.65;
+
+        // Turbulent plasma streaks
+        float streak = 0.78 + 0.22 * sin(vUv.x * 31.4159 + t * 14.0 - uTime * 42.0);
+
+        // Color gradient: blinding white-gold core -> hot orange/cyan -> boost electric-blue/crimson rim
+        vec3 normalFlame = mix(vec3(1.0, 0.95, 0.78), mix(vec3(1.0, 0.48, 0.14), uColorOuter, 0.48), smoothstep(0.08, 0.75, t));
+        vec3 boostTint = mix(vec3(0.18, 0.88, 1.0), vec3(1.0, 0.18, 0.28), 0.5 + 0.5 * sin(t * 16.0 - uTime * 28.0 + vUv.x * 6.283));
+        vec3 col = mix(normalFlame, mix(vec3(0.95, 0.98, 1.0), boostTint, smoothstep(0.12, 0.72, t)), uBoost * 0.72);
+        col += uColorCore * shock * (0.65 + uBoost * 0.55);
+
+        float baseFade = smoothstep(0.0, 0.09, t);
+        float tipFade = pow(max(0.0, 1.0 - t), 1.55);
+        float alpha = baseFade * tipFade * fresnel * streak * (0.62 + uThrottle * 0.3 + uBoost * 0.32);
+        gl_FragColor = vec4(col * (1.25 + uBoost * 0.45), clamp(alpha, 0.0, 1.0));
+      }
+    `,
+  });
+
+  const outerMesh = new THREE.Mesh(outerGeo, outerMat);
+  grp.add(outerMesh);
+
+  // Inner blinding white-hot plasma needle
+  const innerGeo = new THREE.ConeGeometry(radius * 0.46, length * 0.64, 12, 1, true);
+  innerGeo.translate(0, -length * 0.32, 0);
+  innerGeo.rotateX(-Math.PI * 0.5);
+  const innerMat = new THREE.MeshBasicMaterial({
+    color: 0xfffdf0,
+    transparent: true,
+    opacity: 0.92,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const innerMesh = new THREE.Mesh(innerGeo, innerMat);
+  grp.add(innerMesh);
+
+  // Soft additive glow flare right inside the vernier nozzle exit
+  const flare = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: getNozzleFlareTexture(),
+      color: 0xfff2d0,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  flare.scale.setScalar(radius * 3.4);
+  flare.position.set(0, 0, 0.03);
+  grp.add(flare);
+
+  return { group: grp, uniforms, flare };
+}
+
 function createPlumeCone(radius, length, mat) {
   const geo = new THREE.ConeGeometry(radius, length, 14, 1, true);
   geo.translate(0, -length * 0.5, 0);
@@ -517,6 +725,7 @@ export class MechaRig {
     this.rightArm = null;
     this.halo = null;
     this.plumes = [];
+    this.boostSparks = null;
     this.ribbons = [];
     this.wingTips = [];
     this.machCone = null;
@@ -800,6 +1009,7 @@ export class MechaRig {
     if (!this.gltfLoader) this.gltfLoader = new GLTFLoader();
     while (this.body.children.length) this.body.remove(this.body.children[0]);
     this.plumes = [];
+    this.boostSparks = null;
     this.ribbons = [];
     this.wingTips = [];
     this.halo = null;
@@ -863,12 +1073,29 @@ export class MechaRig {
       // Sync equipped weapons (detached/hidden by default unless user selected weapons in Hangar!)
       this.syncEquippedWeapons();
 
-      for (const side of [-1, 1]) {
-        const p = createPlumeCone(0.24, 3.6, this.mats.plume);
-        p.position.set(side * 0.45, 0.55, 0.95);
-        this.body.add(p);
-        this.plumes.push({ mesh: p, baseLen: 3.6 });
+      // Mount calibrated multi-layer vernier thruster jets matching this specific Gundam's backpack nozzles!
+      const profile = THRUSTER_PROFILES[modelId] || DEFAULT_THRUSTER_PROFILE;
+      for (const spec of profile) {
+        const jet = createThrusterJet(spec.r, spec.len, this.outfit?.glow || '#66e8ff');
+        jet.group.position.set(spec.pos[0], spec.pos[1], spec.pos[2]);
+        jet.group.rotation.set(spec.pHov, spec.splay, 0);
+        this.body.add(jet.group);
+        this.plumes.push({
+          mesh: jet.group,
+          uniforms: jet.uniforms,
+          flare: jet.flare,
+          baseLen: spec.len,
+          baseR: spec.r,
+          pHov: spec.pHov,
+          pCru: spec.pCru,
+          splay: spec.splay,
+        });
+      }
 
+      // Create live 3D Blue & Red Boost Spark Particle Stream attached to this.body
+      this._initBoostSparks();
+
+      for (const side of [-1, 1]) {
         const tip = new THREE.Object3D();
         tip.position.set(side * 2.2, 1.0, 0.75);
         this.body.add(tip);
@@ -877,6 +1104,60 @@ export class MechaRig {
       this._addMachCone();
       onLoaded?.(status);
     });
+  }
+
+  _initBoostSparks() {
+    const count = 140;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const sizes = new Float32Array(count);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+
+    const mat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+        attribute float aSize;
+        attribute vec3 color;
+        varying vec3 vColor;
+        void main() {
+          vColor = color;
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = aSize * (280.0 / max(1.0, -mvPos.z));
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        void main() {
+          float d = length(gl_PointCoord - vec2(0.5));
+          if (d > 0.5) discard;
+          float core = smoothstep(0.5, 0.04, d);
+          vec3 col = mix(vColor, vec3(1.0, 1.0, 1.0), smoothstep(0.24, 0.0, d) * 0.75);
+          gl_FragColor = vec4(col * 1.65, core);
+        }
+      `,
+    });
+
+    const points = new THREE.Points(geo, mat);
+    points.frustumCulled = false;
+    this.body.add(points);
+
+    const particles = [];
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        age: 1,
+        life: 0.35,
+        pos: new THREE.Vector3(),
+        vel: new THREE.Vector3(),
+        isBlue: i % 2 === 0,
+      });
+    }
+    this.boostSparks = { points, geo, particles, cursor: 0 };
   }
 
   setCustomYawOffset(yawOffset) {
@@ -911,6 +1192,7 @@ export class MechaRig {
       this.body.remove(this.body.children[0]);
     }
     this.plumes = [];
+    this.boostSparks = null;
     this.ribbons = [];
     this.wingTips = [];
     this.halo = null;
@@ -1176,17 +1458,92 @@ export class MechaRig {
       this.halo.rotation.z = Math.sin(time * 0.85) * 0.14;
     }
 
-    // Thruster plumes (flare bright on takeoff ignition & double-jump!)
+    // Realistic Gundam Vernier Plasma Thrusters (angled per-model & dynamically pitching from hover -> cruise!)
     const showPlume = !landed || inJump;
     const plumeScale = !showPlume
       ? 0.04
       : inJump
-        ? 0.95
-        : 0.35 + throttle * 1.15 + boost * 1.5 + takeoffAmt * 1.8;
-    const flicker = 0.9 + Math.sin(time * 48) * 0.12;
+        ? 0.92
+        : 0.48 + throttle * 0.95 + boost * 1.15 + takeoffAmt * 1.35;
+    const widthScale = 0.85 + throttle * 0.25 + boost * 0.42 + takeoffAmt * 0.35;
+    const flicker = 0.92 + Math.sin(time * 52) * 0.07 + Math.cos(time * 83) * 0.05;
+    const cruiseMix = Math.min(1, speedRatio * 1.25 + boost * 0.35);
+
     for (const p of this.plumes) {
       p.mesh.visible = showPlume;
-      p.mesh.scale.set(0.75 + boost * 0.35 + takeoffAmt * 0.4, 0.75 + boost * 0.35 + takeoffAmt * 0.4, plumeScale * flicker);
+      if (p.uniforms) {
+        p.uniforms.uTime.value = time;
+        p.uniforms.uBoost.value = boost;
+        p.uniforms.uThrottle.value = throttle;
+        // Dynamically angle vernier exhaust from steep down-back (hover) -> swept back (cruise/boost)
+        const targetPitch = THREE.MathUtils.lerp(p.pHov, p.pCru, cruiseMix);
+        p.mesh.rotation.x += (targetPitch - p.mesh.rotation.x) * Math.min(1, dt * 8);
+        p.mesh.scale.set(widthScale, widthScale, plumeScale * flicker);
+        if (p.flare) {
+          p.flare.scale.setScalar(p.baseR * (3.2 + boost * 2.0 + Math.sin(time * 60) * 0.35));
+          p.flare.material.color.setHex(boost ? 0xaef6ff : 0xfff2d0);
+        }
+      } else {
+        p.mesh.scale.set(0.75 + boost * 0.35 + takeoffAmt * 0.4, 0.75 + boost * 0.35 + takeoffAmt * 0.4, plumeScale * flicker);
+      }
+    }
+
+    // Blue & Red Boost Spark Particle Stream!
+    if (this.boostSparks && this.plumes.length > 0) {
+      const { geo, particles } = this.boostSparks;
+      const posAttr = geo.attributes.position;
+      const colAttr = geo.attributes.color;
+      const sizeAttr = geo.attributes.aSize;
+      const emitActive = showPlume && (boost > 0 || takeoffAmt > 0.25);
+
+      if (emitActive) {
+        const spawnCount = boost > 0 ? 7 : 3;
+        for (let s = 0; s < spawnCount; s++) {
+          const sp = particles[this.boostSparks.cursor];
+          this.boostSparks.cursor = (this.boostSparks.cursor + 1) % particles.length;
+          const nozzle = this.plumes[s % this.plumes.length];
+          sp.age = 0;
+          sp.life = 0.22 + Math.random() * 0.28;
+          sp.isBlue = Math.random() < 0.5; // Equal vivid electric blue & crimson red sparks!
+          sp.pos.copy(nozzle.mesh.position);
+          sp.pos.x += (Math.random() - 0.5) * 0.14;
+          sp.pos.y += (Math.random() - 0.5) * 0.14;
+
+          // Shoot sparks directly along the nozzle's current exhaust vector (+Z rotated by nozzle.rotation)
+          const dir = new THREE.Vector3(
+            (Math.random() - 0.5) * 0.42,
+            (Math.random() - 0.5) * 0.42,
+            1
+          ).normalize().applyEuler(nozzle.mesh.rotation);
+          const spd = (9.5 + Math.random() * 10.5) * (boost ? 1.25 : 0.85);
+          sp.vel.copy(dir).multiplyScalar(spd);
+        }
+      }
+
+      for (let i = 0; i < particles.length; i++) {
+        const sp = particles[i];
+        if (sp.age < sp.life) {
+          sp.age += dt;
+          const u = Math.min(1, sp.age / sp.life);
+          sp.pos.addScaledVector(sp.vel, dt);
+          sp.vel.multiplyScalar(Math.max(0.5, 1 - dt * 2.2)); // aerodynamic slipstream drag
+          posAttr.setXYZ(i, sp.pos.x, sp.pos.y, sp.pos.z);
+
+          // Vivid Electric Cyan-Blue (#1ce8ff -> #2a78ff) & Blazing Crimson-Red (#ff2048 -> #ff5a1f)
+          const fade = 1 - u * u;
+          if (sp.isBlue) {
+            colAttr.setXYZ(i, 0.12 * fade, (0.82 + 0.18 * (1 - u)) * fade, 1.0 * fade);
+          } else {
+            colAttr.setXYZ(i, 1.0 * fade, (0.14 + 0.25 * (1 - u)) * fade, 0.24 * fade);
+          }
+          sizeAttr.setX(i, (0.28 + 0.34 * (1 - u)) * fade);
+        } else {
+          sizeAttr.setX(i, 0);
+        }
+      }
+      posAttr.needsUpdate = true;
+      colAttr.needsUpdate = true;
+      sizeAttr.needsUpdate = true;
     }
 
     if (this.machCone) {
