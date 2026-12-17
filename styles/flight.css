@@ -850,6 +850,52 @@ body.mobile #touchLookBack {
   font-size: 14px;
   opacity: 0.88;
 }
+body.mobile #touchPilot {
+  right: 60px;
+  bottom: 126px;
+  width: 40px;
+  height: 40px;
+  font-size: 16px;
+  border-color: #f9dc9999;
+  color: var(--gold);
+}
+
+#boardPrompt {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 99px;
+  border: 1.5px solid var(--gold);
+  background: #0b2036cc;
+  backdrop-filter: blur(8px);
+  color: #fff5d6;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  box-shadow: 0 0 22px #f9dc9944;
+  pointer-events: auto;
+  z-index: 7;
+  animation: breathe 1.4s alternate infinite;
+}
+#boardPrompt[hidden] { display: none; }
+#importCharGlbBtn {
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid #70f5ff66;
+  background: #10324f66;
+  color: #9ef6ff;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+#importCharGlbBtn:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
 
 /* Mobile-friendly Hangar layout */
 body.mobile #hangar[open] {

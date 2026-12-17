@@ -98,6 +98,7 @@
     <span class="mouseTip"><b data-i18n="单击画面转向">单击画面转向</b></span>
     <span><kbd>E</kbd><kbd>Q</kbd> <em data-i18n="升降">升降</em></span>
     <span><kbd>F</kbd> <em data-i18n="着陆">着陆</em></span>
+    <span><kbd>R</kbd> <em>Pilot</em></span>
     <span><kbd>G</kbd> <em data-i18n="巡航">巡航</em></span>
     <span><kbd>H</kbd> <em data-i18n="操作">操作</em></span>
   </div>
@@ -109,9 +110,12 @@
 
   <div id="toast" aria-live="polite"><b></b><span></span></div>
 
+  <button id="boardPrompt" type="button" hidden><kbd>R</kbd> <span>Lên khoang lái Gundam</span></button>
+
   <div id="touch">
     <div id="turnPad" aria-label="Move Joystick"><i></i></div>
     <div id="touchActions">
+      <button id="touchPilot" type="button" class="touchMini" aria-label="Board / Dismount Gundam">👤</button>
       <button id="touchLookBack" type="button" class="touchMini" aria-label="Front Camera">👁</button>
       <button id="touchUp" type="button" class="touchBtn" data-hold="KeyE" aria-label="Jump / Up">▲</button>
       <button id="touchDown" type="button" class="touchBtn" data-hold="KeyQ" aria-label="Down / Land">▼</button>
@@ -149,6 +153,7 @@
     <div id="hangarTabs" role="tablist">
       <button id="tabModels" type="button" role="tab" aria-selected="true" data-i18n="机体">机体</button>
       <button id="tabWeapons" type="button" role="tab" aria-selected="false">⚔ <span data-i18n="武器库">武器库</span> <small id="weaponCountBadge">0</small></button>
+      <button id="tabPilot" type="button" role="tab" aria-selected="false">👤 <span>Pilot</span></button>
       <button id="leaveHangar" aria-label="取消并返回" title="取消并返回"><svg><use href="#ic-close"/></svg></button>
     </div>
     <div id="bench">
@@ -167,6 +172,19 @@
         </div>
         <p class="weaponHint" data-i18n="默认空手优化 · 按所属机体分类选择武器">默认空手优化 · 按所属机体分类选择武器</p>
         <div id="weaponGroups"></div>
+      </div>
+      <div id="pilotPane" hidden>
+        <div class="rackLabel">
+          <h2>👤 <span>Nhân vật Pilot</span></h2>
+          <button id="importCharGlbBtn" type="button">+ Import .GLB</button>
+          <input id="charGlbInput" type="file" accept=".glb,.gltf" hidden>
+        </div>
+        <p class="weaponHint">Nhỏ bằng 1/4 Gundam · Khung xương người độc lập · Bấm R khi đáp đất để xuống / lên Gundam</p>
+        <div id="pilotModels" class="bayOptions" role="group" aria-label="Pilot"></div>
+        <div class="rackLabel"><h2>Loại khung xương &amp; Chiều cao</h2></div>
+        <div id="pilotArchetypes" class="bayOptions" role="group" aria-label="Skeleton Archetype"></div>
+        <div class="rackLabel"><h2>Vật lý ngực theo kích thước</h2></div>
+        <div id="pilotBustSizes" class="bayOptions" role="group" aria-label="Bust Physics Size"></div>
       </div>
     </div>
     <div id="bayActions">

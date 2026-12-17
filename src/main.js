@@ -6,6 +6,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { AIRFRAMES, PHOTO_ASPECTS, QUALITY_PRESETS, REALMS } from './config.js';
 import { applyDomI18n, setLangPref, t, toggleLang } from './i18n.js';
 import { MechaRig } from './mecha.js';
+import { PilotCharacter } from './character.js';
 import { GundamCockpit } from './cockpit.js';
 import { createSkyEnvMap } from './envMap.js';
 import { CloudWorld } from './world.js';
@@ -22,15 +23,16 @@ const savedOutfit = (() => {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (AIRFRAMES.some((a) => a.id === parsed.model)) {
-        return { weapons: [], ...parsed };
+        return { weapons: [], pilot: { id: 'bailu', archetype: 'child' }, ...parsed };
       }
     }
   } catch {}
-  return { model: AIRFRAMES[0].id, ...AIRFRAMES[0].defaults, weapons: [] };
+  return { model: AIRFRAMES[0].id, ...AIRFRAMES[0].defaults, weapons: [], pilot: { id: 'bailu', archetype: 'child' } };
 })();
 
 const state = {
   outfit: savedOutfit,
+  ridingGundam: true,
   cameraMode: 0, // 0: chase far, 1: chase close, 2: cockpit
   lookBack: false,
   orbitYaw: 0,
@@ -88,6 +90,10 @@ const mecha = new MechaRig(state.outfit, { enableTrails: true });
 scene.add(mecha.root);
 mecha.attachTrails(scene);
 
+const pilot = new PilotCharacter(state.outfit.pilot);
+scene.add(pilot.root, pilot.beacon);
+const boardPromptEl = document.getElementById('boardPrompt');
+
 const flight = new FlightController(world);
 flight.setAirframe(state.outfit.model);
 
@@ -132,6 +138,18 @@ const hud = new HudController({
 const hangar = new HangarController({
   initialOutfit: state.outfit,
   onEquip: (newOutfit) => {
+    const prevPilot = state.outfit.pilot || {};
+    const nextPilot = newOutfit.pilot || { id: 'bailu', archetype: 'child', bustSize: 'auto' };
+    if (
+      nextPilot.id !== prevPilot.id ||
+      nextPilot.customGlbUrl !== prevPilot.customGlbUrl
+    ) {
+      pilot.loadCharacter(nextPilot);
+    } else if (nextPilot.archetype !== prevPilot.archetype) {
+      pilot.setArchetype(nextPilot.archetype);
+    }
+    pilot.setBustSize(nextPilot.bustSize || 'auto');
+
     state.outfit = newOutfit;
     if (newOutfit.customGlbUrl) {
       mecha.loadCustomGLB(newOutfit.customGlbUrl, newOutfit.customYawOffset ?? Math.PI);
@@ -139,7 +157,11 @@ const hangar = new HangarController({
       hud.showToast(newOutfit.customName || 'GLB', t('装配并返回'));
       return;
     }
-    localStorage.setItem('changfeng.outfit.v2', JSON.stringify(newOutfit));
+    const toSave = {
+      ...newOutfit,
+      pilot: nextPilot.customGlbUrl ? { id: 'bailu', archetype: nextPilot.archetype } : nextPilot,
+    };
+    localStorage.setItem('changfeng.outfit.v2', JSON.stringify(toSave));
     mecha.applyOutfit(newOutfit);
     flight.setAirframe(newOutfit.model);
     audio.playChime(698.46);
@@ -396,9 +418,14 @@ window.addEventListener('keydown', (e) => {
 
   switch (e.code) {
     case 'Space':
-      if (!e.repeat && flight.landed) {
-        e.preventDefault();
-        flight.triggerJump();
+      if (!e.repeat) {
+        if (!state.ridingGundam) {
+          e.preventDefault();
+          if (pilot.triggerJump()) audio.playJump(1);
+        } else if (flight.landed) {
+          e.preventDefault();
+          flight.triggerJump();
+        }
       }
       break;
     case 'Digit0': handleAction('hangar'); break;
@@ -411,8 +438,7 @@ window.addEventListener('keydown', (e) => {
       break;
     }
     case 'KeyR': {
-      const { realm } = world.getNearestRealm(flight.pos);
-      fadeJump(() => flight.jumpToRealm(realm));
+      if (!e.repeat) togglePilotMount();
       break;
     }
     case 'KeyG': handleAction('tour'); break;
@@ -463,7 +489,47 @@ window.addEventListener('keyup', (e) => {
 // Mouse controls (Pointer Lock, Left-Drag Steer, Right-Drag Orbit, Wheel Zoom)
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
+function togglePilotMount() {
+  if (state.ridingGundam) {
+    if (!flight.landed) {
+      hud.showToast('Hạ cánh trước để xuống Gundam', 'F / R');
+      return;
+    }
+    state.ridingGundam = false;
+    if (state.cameraMode === 2) state.cameraMode = 0;
+    state.lookBack = false;
+    state.orbitYaw = 0;
+    state.orbitPitch = 0.16;
+    pilot.spawnBesideGundam(flight.pos, flight.yaw, world);
+    pilot.beacon.visible = true;
+    audio.playChime(523.25);
+    hud.showToast('Chế độ Nhân vật · Không thể bay', 'R để lên lại Gundam');
+  } else {
+    const dist = pilot.pos.distanceTo(flight.pos);
+    if (dist > 9.5) {
+      hud.showToast(`Còn cách Gundam ${Math.round(dist)}m`, 'Lại gần để lên khoang lái');
+      return;
+    }
+    state.ridingGundam = true;
+    pilot.root.visible = false;
+    pilot.beacon.visible = false;
+    if (boardPromptEl) boardPromptEl.hidden = true;
+    state.orbitYaw = 0;
+    state.orbitPitch = 0.14;
+    audio.playChime(783.99);
+    mecha.triggerTakeoffVFX(flight.pos);
+    cameraImpact = Math.max(cameraImpact, 0.35);
+    hud.showToast('Đã lên khoang lái Gundam', 'Sẵn sàng cất cánh');
+  }
+}
+
+boardPromptEl?.addEventListener('click', () => {
+  audio.init();
+  togglePilotMount();
+});
+
 function triggerMeleeAttack() {
+  if (!state.ridingGundam) return;
   if (state.attackTimer > 0.16) return; // smooth combo buffer
   state.attackCombo = state.comboWindow > 0 ? (state.attackCombo % 3) + 1 : 1;
   state.attackDuration = state.attackCombo === 3 ? 0.54 : 0.42;
@@ -620,8 +686,14 @@ document.querySelectorAll('#touch [data-hold]').forEach((btn) => {
     e.stopPropagation();
     audio.init();
     btn.classList.add('pressed');
-    if (code === 'KeyE' && flight.landed) {
-      flight.triggerJump();
+    if (code === 'KeyE') {
+      if (!state.ridingGundam) {
+        if (pilot.triggerJump()) audio.playJump(1);
+      } else if (flight.landed) {
+        flight.triggerJump();
+      } else {
+        keys.add(code);
+      }
     } else {
       keys.add(code);
     }
@@ -641,6 +713,12 @@ document.getElementById('touchAttack')?.addEventListener('pointerdown', (e) => {
   e.stopPropagation();
   audio.init();
   triggerMeleeAttack();
+});
+document.getElementById('touchPilot')?.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  audio.init();
+  togglePilotMount();
 });
 document.getElementById('touchLookBack')?.addEventListener('pointerdown', (e) => {
   e.preventDefault();
@@ -692,6 +770,23 @@ function updateCamera(dt) {
       cameraImpact *= Math.max(0, 1 - dt * 8.5);
     }
     camera.quaternion.copy(flight.quat);
+    return;
+  }
+
+  if (!state.ridingGundam) {
+    // Close third-person human character camera (scaled to 1/4-scale Pilot!)
+    const arch = pilot.getArchetypeSpec();
+    const dist = (state.cameraMode === 0 ? 4.4 : 2.9) * state.orbitZoom;
+    const camYaw = pilot.yaw + state.orbitYaw + (state.lookBack ? Math.PI : 0);
+    const camPitch = THREE.MathUtils.clamp(state.orbitPitch, -0.35, 0.78);
+    camTargetPos.set(
+      pilot.pos.x + Math.sin(camYaw) * Math.cos(camPitch) * dist,
+      pilot.pos.y + arch.height * 0.85 + Math.sin(camPitch) * dist,
+      pilot.pos.z + Math.cos(camYaw) * Math.cos(camPitch) * dist
+    );
+    camera.position.lerp(camTargetPos, Math.min(1, dt * 11.0));
+    camLookAt.set(pilot.pos.x, pilot.pos.y + arch.height * 0.72, pilot.pos.z);
+    camera.lookAt(camLookAt);
     return;
   }
 
@@ -781,44 +876,68 @@ function animate() {
     pendingMouseX = 0;
     pendingMouseY = 0;
 
-    flight.update(dt, input);
-    mecha.root.position.copy(flight.pos);
-    mecha.root.quaternion.copy(flight.quat);
-    if (state.attackTimer > 0) state.attackTimer = Math.max(0, state.attackTimer - dt);
-    if (state.comboWindow > 0) state.comboWindow = Math.max(0, state.comboWindow - dt);
+    if (state.ridingGundam) {
+      flight.update(dt, input);
+      mecha.root.position.copy(flight.pos);
+      mecha.root.quaternion.copy(flight.quat);
+      if (state.attackTimer > 0) state.attackTimer = Math.max(0, state.attackTimer - dt);
+      if (state.comboWindow > 0) state.comboWindow = Math.max(0, state.comboWindow - dt);
 
-    const landNorm = flight.landingTimer > 0 ? Math.sin((flight.landingTimer / 0.58) * Math.PI) * flight.landingStrength : 0;
-    const takeoffNorm = flight.takeoffTimer > 0 ? Math.sin((flight.takeoffTimer / 0.72) * Math.PI) : 0;
-    const attackState = state.attackTimer > 0
-      ? { active: true, combo: state.attackCombo, progress: 1 - state.attackTimer / state.attackDuration }
-      : null;
+      const landNorm = flight.landingTimer > 0 ? Math.sin((flight.landingTimer / 0.58) * Math.PI) * flight.landingStrength : 0;
+      const takeoffNorm = flight.takeoffTimer > 0 ? Math.sin((flight.takeoffTimer / 0.72) * Math.PI) : 0;
+      const attackState = state.attackTimer > 0
+        ? { active: true, combo: state.attackCombo, progress: 1 - state.attackTimer / state.attackDuration }
+        : null;
 
-    mecha.update(elapsed, {
-      dt,
-      speed: flight.speed,
-      throttle: flight.throttle,
-      boosting: flight.boosting,
-      landed: flight.landed,
-      walkPhase: flight.walkPhase,
-      walkSpeed: flight.walkSpeed,
-      landAmt: landNorm,
-      inJump: flight.inJump,
-      heightAboveGround: flight.heightAboveGround,
-      takeoffAmt: takeoffNorm,
-      attack: attackState,
-      onPackEvent: (ev) => {
-        if (ev === 'detach') {
-          audio.playChime(440);
-        } else if (ev === 'dock') {
-          audio.playChime(880);
-          mecha.triggerTakeoffVFX(flight.pos);
-          cameraImpact = Math.max(cameraImpact, 0.45);
-        }
-      },
-    });
-    world.update(elapsed, dt, flight.pos, flight.speed, camera.position);
-    modes.update(dt, flight.pos, flight.speed);
-    audio.update(flight.speed, flight.throttle, flight.boosting, flight.landed);
+      mecha.update(elapsed, {
+        dt,
+        speed: flight.speed,
+        throttle: flight.throttle,
+        boosting: flight.boosting,
+        landed: flight.landed,
+        walkPhase: flight.walkPhase,
+        walkSpeed: flight.walkSpeed,
+        landAmt: landNorm,
+        inJump: flight.inJump,
+        heightAboveGround: flight.heightAboveGround,
+        takeoffAmt: takeoffNorm,
+        attack: attackState,
+        onPackEvent: (ev) => {
+          if (ev === 'detach') {
+            audio.playChime(440);
+          } else if (ev === 'dock') {
+            audio.playChime(880);
+            mecha.triggerTakeoffVFX(flight.pos);
+            cameraImpact = Math.max(cameraImpact, 0.45);
+          }
+        },
+      });
+      world.update(elapsed, dt, flight.pos, flight.speed, camera.position);
+      modes.update(dt, flight.pos, flight.speed);
+      audio.update(flight.speed, flight.throttle, flight.boosting, flight.landed);
+    } else {
+      // On-foot Pilot Character mode: strictly grounded (cannot fly without boarding Gundam!)
+      pilot.update(dt, elapsed, input, world);
+      mecha.update(elapsed, {
+        dt,
+        speed: 0,
+        throttle: 0,
+        boosting: false,
+        landed: true,
+        walkPhase: 0,
+        walkSpeed: 0,
+        landAmt: 0,
+        inJump: false,
+        heightAboveGround: 0,
+        takeoffAmt: 0,
+        attack: null,
+      });
+      const canBoard = pilot.pos.distanceTo(flight.pos) <= 9.5;
+      pilot.updateBeacon(elapsed, flight.pos, canBoard);
+      if (boardPromptEl) boardPromptEl.hidden = !canBoard;
+      world.update(elapsed, dt, pilot.pos, Math.hypot(pilot.vel.x, pilot.vel.z), camera.position);
+      audio.update(0, 0, false, true);
+    }
   } else {
     world.update(elapsed, 0, flight.pos, 0, camera.position);
     pendingMouseX = 0;

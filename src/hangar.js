@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { AIRFRAMES, FINISHES, PAINT_SWATCHES, WEAPON_INVENTORY } from './config.js';
 import { MechaRig } from './mecha.js';
+import { PilotCharacter, BUILTIN_CHARACTERS } from './character.js';
+import { CHARACTER_ARCHETYPES, BUST_PHYSICS_PRESETS, updateCharacterRig } from './characterRig.js';
 import { createSkyEnvMap } from './envMap.js';
 import { t } from './i18n.js';
 
@@ -12,8 +14,16 @@ export class HangarController {
     this.onEquip = onEquip;
     this.onClose = onClose;
 
-    this.committed = { ...initialOutfit, weapons: [...(initialOutfit.weapons || [])] };
-    this.draft = { ...initialOutfit, weapons: [...(initialOutfit.weapons || [])] };
+    this.committed = {
+      ...initialOutfit,
+      weapons: [...(initialOutfit.weapons || [])],
+      pilot: { id: 'bailu', archetype: 'child', ...(initialOutfit.pilot || {}) },
+    };
+    this.draft = {
+      ...initialOutfit,
+      weapons: [...(initialOutfit.weapons || [])],
+      pilot: { id: 'bailu', archetype: 'child', ...(initialOutfit.pilot || {}) },
+    };
     this.activeTab = 'models';
     this.openState = false;
 
@@ -74,6 +84,13 @@ export class HangarController {
     this.mecha = new MechaRig(this.draft, { enableTrails: false });
     this.mecha.root.position.y = 0.45;
     this.scene.add(this.mecha.root);
+
+    // 1/4-scale Pilot Character preview standing right beside Gundam on the turntable!
+    this.pilotPreview = new PilotCharacter(this.draft.pilot);
+    this.pilotPreview.root.position.set(2.15, -2.51, 0.75);
+    this.pilotPreview.root.rotation.y = -0.35;
+    this.pilotPreview.root.visible = true;
+    this.scene.add(this.pilotPreview.root);
   }
 
   _buildUI() {
@@ -86,8 +103,13 @@ export class HangarController {
     this.weaponCountBadge = document.getElementById('weaponCountBadge');
     this.modelsPane = document.getElementById('modelsPane');
     this.weaponsPane = document.getElementById('weaponsPane');
+    this.pilotPane = document.getElementById('pilotPane');
     this.tabModelsBtn = document.getElementById('tabModels');
     this.tabWeaponsBtn = document.getElementById('tabWeapons');
+    this.tabPilotBtn = document.getElementById('tabPilot');
+    this.pilotModelsEl = document.getElementById('pilotModels');
+    this.pilotArchetypesEl = document.getElementById('pilotArchetypes');
+    this.pilotBustSizesEl = document.getElementById('pilotBustSizes');
 
     this.renderOptions();
   }
@@ -96,8 +118,67 @@ export class HangarController {
     this.activeTab = tab;
     if (this.modelsPane) this.modelsPane.hidden = tab !== 'models';
     if (this.weaponsPane) this.weaponsPane.hidden = tab !== 'weapons';
+    if (this.pilotPane) this.pilotPane.hidden = tab !== 'pilot';
     this.tabModelsBtn?.setAttribute('aria-selected', String(tab === 'models'));
     this.tabWeaponsBtn?.setAttribute('aria-selected', String(tab === 'weapons'));
+    this.tabPilotBtn?.setAttribute('aria-selected', String(tab === 'pilot'));
+  }
+
+  renderPilotOptions() {
+    if (!this.pilotModelsEl || !this.pilotArchetypesEl) return;
+    const p = this.draft.pilot || { id: 'bailu', archetype: 'child' };
+
+    this.pilotModelsEl.innerHTML = '';
+    for (const ch of BUILTIN_CHARACTERS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = ch.name;
+      btn.setAttribute('aria-pressed', String(!p.customGlbUrl && p.id === ch.id));
+      btn.addEventListener('click', () => {
+        this.draft.pilot = { id: ch.id, archetype: ch.archetype };
+        this.pilotPreview?.loadCharacter(this.draft.pilot);
+        this.renderPilotOptions();
+      });
+      this.pilotModelsEl.appendChild(btn);
+    }
+    if (p.customGlbUrl) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = p.customName || 'Custom Character';
+      btn.setAttribute('aria-pressed', 'true');
+      this.pilotModelsEl.appendChild(btn);
+    }
+
+    this.pilotArchetypesEl.innerHTML = '';
+    for (const arch of Object.values(CHARACTER_ARCHETYPES)) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = `${arch.name} (${arch.height.toFixed(2)}m)`;
+      btn.setAttribute('aria-pressed', String(p.archetype === arch.id));
+      btn.addEventListener('click', () => {
+        this.draft.pilot = { ...p, archetype: arch.id };
+        this.pilotPreview?.setArchetype(arch.id);
+        this.renderPilotOptions();
+      });
+      this.pilotArchetypesEl.appendChild(btn);
+    }
+
+    if (this.pilotBustSizesEl) {
+      const curBust = p.bustSize || 'auto';
+      this.pilotBustSizesEl.innerHTML = '';
+      for (const bp of Object.values(BUST_PHYSICS_PRESETS)) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = bp.name;
+        btn.setAttribute('aria-pressed', String(curBust === bp.id));
+        btn.addEventListener('click', () => {
+          this.draft.pilot = { ...p, bustSize: bp.id };
+          this.pilotPreview?.setBustSize(bp.id);
+          this.renderPilotOptions();
+        });
+        this.pilotBustSizesEl.appendChild(btn);
+      }
+    }
   }
 
   _toggleWeapon(weaponDef) {
@@ -257,6 +338,7 @@ export class HangarController {
     this.serialEl.textContent = af.serial;
     this.airNameEl.textContent = t(af.name);
     this.renderWeaponInventory();
+    this.renderPilotOptions();
   }
 
   _bindEvents() {
@@ -311,6 +393,21 @@ export class HangarController {
 
     this.tabModelsBtn?.addEventListener('click', () => this._setTab('models'));
     this.tabWeaponsBtn?.addEventListener('click', () => this._setTab('weapons'));
+    this.tabPilotBtn?.addEventListener('click', () => this._setTab('pilot'));
+
+    const charGlbBtn = document.getElementById('importCharGlbBtn');
+    const charGlbInput = document.getElementById('charGlbInput');
+    charGlbBtn?.addEventListener('click', () => charGlbInput?.click());
+    charGlbInput?.addEventListener('change', () => {
+      const file = charGlbInput.files?.[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const name = file.name.replace(/\.(glb|gltf)$/i, '');
+      const arch = this.draft.pilot?.archetype || 'adult';
+      this.draft.pilot = { id: 'custom', archetype: arch, customGlbUrl: url, customName: name };
+      this.pilotPreview?.loadCharacter(this.draft.pilot);
+      this.renderPilotOptions();
+    });
     document.getElementById('clearWeaponsBtn')?.addEventListener('click', () => {
       this.draft.weapons = [];
       this.mecha.applyOutfit(this.draft);
@@ -354,8 +451,16 @@ export class HangarController {
     });
 
     document.getElementById('equip').addEventListener('click', () => {
-      this.committed = { ...this.draft, weapons: [...(this.draft.weapons || [])] };
-      this.onEquip?.({ ...this.committed, weapons: [...(this.committed.weapons || [])] });
+      this.committed = {
+        ...this.draft,
+        weapons: [...(this.draft.weapons || [])],
+        pilot: { ...(this.draft.pilot || { id: 'bailu', archetype: 'child' }) },
+      };
+      this.onEquip?.({
+        ...this.committed,
+        weapons: [...this.committed.weapons],
+        pilot: { ...this.committed.pilot },
+      });
       this.close();
     });
   }
@@ -403,6 +508,16 @@ export class HangarController {
     }
 
     this.mecha.update(tSec, { dt, speed: 12, throttle: 0.25, boosting: false, landed: false });
+    if (this.pilotPreview?.rig) {
+      updateCharacterRig(this.pilotPreview.rig, {
+        dt,
+        time: tSec,
+        archetype: this.pilotPreview.archetype,
+        moveSpeed: 0,
+        walkPhase: 0,
+        inAir: false,
+      });
+    }
 
     const cx = Math.sin(this.yaw) * Math.cos(this.pitch) * this.distance;
     const cy = Math.sin(this.pitch) * this.distance + 0.7;
